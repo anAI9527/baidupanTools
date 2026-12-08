@@ -17,8 +17,8 @@ func NewAccountService(manager *session.Manager) *AccountService {
 	return &AccountService{sessions: manager}
 }
 
-func (s *AccountService) Login(cookie string, remember bool) (AccountStatus, error) {
-	status, err := s.sessions.Activate(cookie, remember)
+func (s *AccountService) Login(cookie string) (AccountStatus, error) {
+	status, err := s.sessions.Activate(cookie)
 	return AccountStatus(status), err
 }
 

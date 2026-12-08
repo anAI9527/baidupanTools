@@ -12,9 +12,11 @@ export interface AccountStatus {
     "persistenceWarning": string;
 }
 
-export interface CloudFile {
+export interface CloudEntry {
     "name": string;
     "path": string;
+    "isDir": boolean;
+    "fsId": number;
 }
 
 export interface ExecutionResult {

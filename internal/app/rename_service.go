@@ -6,9 +6,11 @@ import (
 	"github.com/anAI9527/baidupanTools/internal/session"
 )
 
-type CloudFile struct {
-	Name string `json:"name"`
-	Path string `json:"path"`
+type CloudEntry struct {
+	Name  string `json:"name"`
+	Path  string `json:"path"`
+	IsDir bool   `json:"isDir"`
+	FsID  int64  `json:"fsId"`
 }
 
 type ExecutionResult struct {
@@ -26,7 +28,7 @@ func NewRenameService(manager *session.Manager) *RenameService {
 	return &RenameService{sessions: manager}
 }
 
-func (s *RenameService) ListFiles(directory string) ([]CloudFile, error) {
+func (s *RenameService) ListEntries(directory string) ([]CloudEntry, error) {
 	client, err := s.sessions.Current()
 	if err != nil {
 		return nil, err
@@ -36,13 +38,16 @@ func (s *RenameService) ListFiles(directory string) ([]CloudFile, error) {
 		return nil, err
 	}
 
-	files := make([]CloudFile, 0, len(entries))
+	result := make([]CloudEntry, 0, len(entries))
 	for _, entry := range entries {
-		if !entry.IsDir {
-			files = append(files, CloudFile{Name: entry.Name, Path: entry.Path})
-		}
+		result = append(result, CloudEntry{
+			Name:  entry.Name,
+			Path:  entry.Path,
+			IsDir: entry.IsDir,
+			FsID:  entry.FsID,
+		})
 	}
-	return files, nil
+	return result, nil
 }
 
 func (s *RenameService) PreviewRename(directory string, rule renamer.Rule) (renamer.Preview, error) {

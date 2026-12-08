@@ -17,7 +17,7 @@ func TestAccountServiceLoginRestoreLogout(t *testing.T) {
 	store := &session.MemoryStore{}
 	service := NewAccountService(session.NewManager(func(string) baidu.Client { return quotaClient{} }, store))
 
-	status, err := service.Login("BDUSS=test", true)
+	status, err := service.Login("BDUSS=test")
 	if err != nil || !status.LoggedIn || store.Value == "" {
 		t.Fatalf("Login = %#v, %v", status, err)
 	}
@@ -37,7 +37,7 @@ func TestAccountServiceRejectsEmptyCookie(t *testing.T) {
 		func(string) baidu.Client { return quotaClient{} },
 		&session.MemoryStore{},
 	))
-	if _, err := service.Login("   ", false); err == nil {
+	if _, err := service.Login("   "); err == nil {
 		t.Fatal("Login should reject an empty cookie")
 	}
 }

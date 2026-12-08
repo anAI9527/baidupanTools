@@ -35,14 +35,14 @@ func TestRenameServiceListPreviewAndExecute(t *testing.T) {
 		func(string) baidu.Client { return client },
 		&session.MemoryStore{},
 	)
-	if _, err := manager.Activate("BDUSS=test", false); err != nil {
+	if _, err := manager.Activate("BDUSS=test"); err != nil {
 		t.Fatal(err)
 	}
 	service := NewRenameService(manager)
 
-	files, err := service.ListFiles("/资料")
-	if err != nil || len(files) != 2 {
-		t.Fatalf("ListFiles = %#v, %v", files, err)
+	entries, err := service.ListEntries("/资料")
+	if err != nil || len(entries) != 3 {
+		t.Fatalf("ListEntries = %#v, %v", entries, err)
 	}
 
 	rule := renamer.Rule{
@@ -68,7 +68,30 @@ func TestRenameServiceRequiresLogin(t *testing.T) {
 		&session.MemoryStore{},
 	)
 	service := NewRenameService(manager)
-	if _, err := service.ListFiles("/"); err == nil {
-		t.Fatal("ListFiles should require login")
+	if _, err := service.ListEntries("/"); err == nil {
+		t.Fatal("ListEntries should require login")
+	}
+}
+
+func TestRenameServiceListEntriesIncludesDirectories(t *testing.T) {
+	client := &renameClient{}
+	manager := session.NewManager(
+		func(string) baidu.Client { return client },
+		&session.MemoryStore{},
+	)
+	if _, err := manager.Activate("BDUSS=test"); err != nil {
+		t.Fatal(err)
+	}
+	service := NewRenameService(manager)
+
+	entries, err := service.ListEntries("/资料")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 3 {
+		t.Fatalf("ListEntries returned %d entries; want 3", len(entries))
+	}
+	if !entries[2].IsDir || entries[2].Name != "folder" {
+		t.Fatalf("directory entry = %#v", entries[2])
 	}
 }

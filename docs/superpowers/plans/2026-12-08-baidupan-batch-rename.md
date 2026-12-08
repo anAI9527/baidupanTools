@@ -20,7 +20,7 @@
 - 默认仅处理文件名主体，可切换为完整文件名。
 - 普通替换替换全部匹配；正则使用 Go `regexp`，支持 `$1`。
 - 执行前必须重新读取目录并重新生成计划。
-- Cookie 不得写入日志、普通配置文件或前端返回结构。
+- Cookie 不得写入日志或前端返回结构；持久化使用系统凭据管理器，失败时回退到权限 `0600` 的 `BaiduPanTools/session.json`。
 - 第一期不直接调用用户名密码登录；`baidupcs` 间接链接的 Baidu-Login 代码要求项目采用 GPL-3.0。
 
 ---
@@ -632,7 +632,7 @@ Expected: PASS。
   - `type Store interface { Load() (string, error); Save(string) error; Delete() error }`
   - `type MemoryStore struct{ Value string }`
   - `type LoginStatus struct { LoggedIn bool; Quota, Used int64; PersistenceWarning string }`
-  - `type Manager`，方法 `Activate(cookie string, remember bool) (LoginStatus, error)`、`Restore() (LoginStatus, error)`、`Logout() error`、`Current() (baidu.Client, error)`。
+  - `type Manager`，方法 `Activate(cookie string) (LoginStatus, error)`、`Restore() (LoginStatus, error)`、`Logout() error`、`Current() (baidu.Client, error)`。
 
 - [ ] **Step 1: 写测试**
 
@@ -747,7 +747,7 @@ func NewManager(factory func(string) baidu.Client, store Store) *Manager {
 	return &Manager{factory: factory, store: store}
 }
 
-func (m *Manager) Activate(cookie string, remember bool) (LoginStatus, error) {
+func (m *Manager) Activate(cookie string) (LoginStatus, error) {
 	cookie = strings.TrimSpace(cookie)
 	if cookie == "" {
 		return LoginStatus{}, errors.New("Cookie 不能为空")
@@ -761,12 +761,8 @@ func (m *Manager) Activate(cookie string, remember bool) (LoginStatus, error) {
 	m.client = client
 	m.mu.Unlock()
 	status := LoginStatus{LoggedIn: true, Quota: total, Used: used}
-	if remember {
-		if err := m.store.Save(cookie); err != nil {
-			status.PersistenceWarning = fmt.Sprintf("Cookie 保存失败: %v", err)
-		}
-	} else if err := m.store.Delete(); err != nil {
-		status.PersistenceWarning = fmt.Sprintf("旧 Cookie 清除失败: %v", err)
+	if err := m.store.Save(cookie); err != nil {
+		status.PersistenceWarning = fmt.Sprintf("Cookie 保存失败: %v", err)
 	}
 	return status, nil
 }
@@ -830,7 +826,7 @@ Expected: PASS。
 - Produces:
   - `type AccountStatus struct { LoggedIn bool; Quota, Used int64; PersistenceWarning string }`
   - `func NewAccountService(manager *session.Manager) *AccountService`
-  - `func (s *AccountService) Login(cookie string, remember bool) (AccountStatus, error)`
+  - `func (s *AccountService) Login(cookie string) (AccountStatus, error)`
   - `func (s *AccountService) RestoreSession() (AccountStatus, error)`
   - `func (s *AccountService) Logout() error`
 
@@ -855,7 +851,7 @@ func (quotaClient) Rename(string, string) error               { return nil }
 func TestAccountService(t *testing.T) {
 	store := &session.MemoryStore{}
 	service := NewAccountService(session.NewManager(func(string) baidu.Client { return quotaClient{} }, store))
-	status, err := service.Login("BDUSS=test", true)
+	status, err := service.Login("BDUSS=test")
 	if err != nil || !status.LoggedIn || store.Value == "" {
 		t.Fatalf("login = %#v, %v", status, err)
 	}
@@ -885,8 +881,8 @@ func NewAccountService(manager *session.Manager) *AccountService {
 	return &AccountService{sessions: manager}
 }
 
-func (s *AccountService) Login(cookie string, remember bool) (AccountStatus, error) {
-	status, err := s.sessions.Activate(cookie, remember)
+func (s *AccountService) Login(cookie string) (AccountStatus, error) {
+	status, err := s.sessions.Activate(cookie, true)
 	return AccountStatus(status), err
 }
 
@@ -919,10 +915,10 @@ Expected: PASS。
 **Interfaces:**
 - Consumes: `session.Manager`、`baidu.Client`、`renamer`。
 - Produces:
-  - `type CloudFile struct { Name, Path string }`
+  - `type CloudEntry struct { Name, Path string; IsDir bool; FsID int64 }`
   - `type ExecutionResult struct { Items []renamer.Item; SuccessCount, FailedCount, SkippedCount int }`
   - `func NewRenameService(manager *session.Manager) *RenameService`
-  - 方法 `ListFiles(string) ([]CloudFile, error)`、`PreviewRename(string, renamer.Rule) (renamer.Preview, error)`、`ExecuteRename(string, renamer.Rule, renamer.ConflictPolicy) (ExecutionResult, error)`。
+  - 方法 `ListEntries(string) ([]CloudEntry, error)`、`PreviewRename(string, renamer.Rule) (renamer.Preview, error)`、`ExecuteRename(string, renamer.Rule, renamer.ConflictPolicy) (ExecutionResult, error)`。
 
 - [ ] **Step 1: 写测试**
 
@@ -959,9 +955,9 @@ func TestRenameService(t *testing.T) {
 		t.Fatal(err)
 	}
 	service := NewRenameService(manager)
-	files, err := service.ListFiles("/资料")
-	if err != nil || len(files) != 2 {
-		t.Fatalf("files = %#v, %v", files, err)
+	entries, err := service.ListEntries("/资料")
+	if err != nil || len(entries) != 3 {
+		t.Fatalf("entries = %#v, %v", entries, err)
 	}
 	rule := renamer.Rule{MatchMode: renamer.MatchLiteral, Scope: renamer.ScopeStem, Pattern: "old", Replacement: "new"}
 	result, err := service.ExecuteRename("/资料", rule, renamer.ConflictPolicyRejectAll)
@@ -982,9 +978,11 @@ import (
 	"github.com/anAI9527/baidupanTools/internal/session"
 )
 
-type CloudFile struct {
-	Name string `json:"name"`
-	Path string `json:"path"`
+type CloudEntry struct {
+	Name  string `json:"name"`
+	Path  string `json:"path"`
+	IsDir bool   `json:"isDir"`
+	FsID  int64  `json:"fsId"`
 }
 
 type ExecutionResult struct {
@@ -1000,7 +998,7 @@ func NewRenameService(manager *session.Manager) *RenameService {
 	return &RenameService{sessions: manager}
 }
 
-func (s *RenameService) ListFiles(directory string) ([]CloudFile, error) {
+func (s *RenameService) ListEntries(directory string) ([]CloudEntry, error) {
 	client, err := s.sessions.Current()
 	if err != nil {
 		return nil, err
@@ -1009,13 +1007,16 @@ func (s *RenameService) ListFiles(directory string) ([]CloudFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	files := make([]CloudFile, 0, len(entries))
+	result := make([]CloudEntry, 0, len(entries))
 	for _, entry := range entries {
-		if !entry.IsDir {
-			files = append(files, CloudFile{Name: entry.Name, Path: entry.Path})
-		}
+		result = append(result, CloudEntry{
+			Name:  entry.Name,
+			Path:  entry.Path,
+			IsDir: entry.IsDir,
+			FsID:  entry.FsID,
+		})
 	}
-	return files, nil
+	return result, nil
 }
 
 func (s *RenameService) PreviewRename(directory string, rule renamer.Rule) (renamer.Preview, error) {
@@ -1136,10 +1137,9 @@ import {
 } from "../bindings/github.com/anAI9527/baidupanTools/internal/renamer/models";
 
 const cookie = ref("");
-const remember = ref(false);
 const loggedIn = ref(false);
 const directory = ref("/");
-const files = ref<Awaited<ReturnType<typeof RenameService.ListFiles>>>([]);
+const entries = ref<Awaited<ReturnType<typeof RenameService.ListEntries>>>([]);
 const mode = ref(MatchMode.MatchLiteral);
 const scope = ref(Scope.ScopeStem);
 const pattern = ref("");
@@ -1164,11 +1164,11 @@ function currentRule() {
 }
 
 async function login() {
-  const status = await AccountService.Login(cookie.value, remember.value);
+  const status = await AccountService.Login(cookie.value);
   loggedIn.value = status.loggedIn;
   cookie.value = "";
   message.value = status.persistenceWarning || "登录成功";
-  if (status.loggedIn) files.value = await RenameService.ListFiles(directory.value);
+  if (status.loggedIn) entries.value = await RenameService.ListEntries(directory.value);
 }
 
 async function buildPreview() {
@@ -1178,13 +1178,13 @@ async function buildPreview() {
 
 async function execute() {
   result.value = await RenameService.ExecuteRename(directory.value, currentRule(), policy.value);
-  files.value = await RenameService.ListFiles(directory.value);
+  entries.value = await RenameService.ListEntries(directory.value);
 }
 
 async function logout() {
   await AccountService.Logout();
   loggedIn.value = false;
-  files.value = [];
+  entries.value = [];
   preview.value = null;
   result.value = null;
 }
@@ -1192,7 +1192,7 @@ async function logout() {
 onMounted(async () => {
   const status = await AccountService.RestoreSession();
   loggedIn.value = status.loggedIn;
-  if (status.loggedIn) files.value = await RenameService.ListFiles(directory.value);
+  if (status.loggedIn) entries.value = await RenameService.ListEntries(directory.value);
 });
 ```
 
@@ -1200,10 +1200,11 @@ onMounted(async () => {
 
 页面结构必须包含：
 
-- 未登录时只显示独立登录页，包含 Cookie 表单、记住登录和错误提示。
+- 未登录时只显示独立登录页，包含 Cookie 表单、自动保存说明和错误提示。
 - 登录后左侧固定导航显示“批量改名”，并预留文件管理、分享转存、离线下载和回收站。
 - 左栏底部显示账号状态、网盘容量和退出登录按钮。
 - 右侧工作区包含目录输入、普通/正则替换、范围、查找和替换内容。
+- 读取目录后展示文件与文件夹列表，并显示两类条目的数量和类型。
 - 右侧工作区显示预览表、冲突策略、执行按钮、结果摘要和逐项结果。
 - 窄屏时导航转为顶部横向导航，工作区单列显示。
 

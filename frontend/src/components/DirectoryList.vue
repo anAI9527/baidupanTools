@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { CloudEntry } from "../../bindings/github.com/anAI9527/baidupanTools/internal/app/models";
+
+const props = defineProps<{
+  directory: string;
+  entries: CloudEntry[];
+}>();
+
+const folderCount = computed(() => props.entries.filter((entry) => entry.isDir).length);
+const fileCount = computed(() => props.entries.length - folderCount.value);
+</script>
+
+<template>
+  <section class="panel directory-panel" aria-labelledby="directory-list-heading">
+    <div class="section-heading">
+      <div>
+        <h2 id="directory-list-heading">目录内容</h2>
+        <p class="section-subtitle">{{ directory }}</p>
+      </div>
+      <span class="muted-count">{{ folderCount }} 个文件夹 · {{ fileCount }} 个文件</span>
+    </div>
+
+    <div v-if="entries.length === 0" class="empty-state">
+      <p>当前目录没有文件或文件夹。</p>
+    </div>
+
+    <div v-else class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">名称</th>
+            <th scope="col">类型</th>
+            <th scope="col">路径</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="entry in entries" :key="entry.fsId || entry.path">
+            <td>
+              <span class="entry-name">
+                <svg class="entry-icon" :class="{ folder: entry.isDir }" viewBox="0 0 24 24" aria-hidden="true">
+                  <path v-if="entry.isDir" d="M3 7h7l2 2h9v10H3z" />
+                  <path v-else d="M6 3h8l4 4v14H6zM14 3v5h5" />
+                </svg>
+                <span class="filename">{{ entry.name }}</span>
+              </span>
+            </td>
+            <td><span class="type-badge" :class="{ folder: entry.isDir }">{{ entry.isDir ? "文件夹" : "文件" }}</span></td>
+            <td class="reason">{{ entry.path }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</template>

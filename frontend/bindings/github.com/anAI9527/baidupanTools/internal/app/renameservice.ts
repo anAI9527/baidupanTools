@@ -17,8 +17,8 @@ export function ExecuteRename(directory: string, rule: renamer$0.Rule, policy: r
     return $Call.ByID(702523636, directory, rule, policy);
 }
 
-export function ListFiles(directory: string): $CancellablePromise<$models.CloudFile[] | null> {
-    return $Call.ByID(3652791814, directory);
+export function ListEntries(directory: string): $CancellablePromise<$models.CloudEntry[] | null> {
+    return $Call.ByID(3999726565, directory);
 }
 
 export function PreviewRename(directory: string, rule: renamer$0.Rule): $CancellablePromise<renamer$0.Preview> {

@@ -18,11 +18,11 @@ function showError(error: unknown) {
   message.value = error instanceof Error ? error.message : String(error);
 }
 
-async function login(cookie: string, remember: boolean) {
+async function login(cookie: string) {
   busy.value = true;
   message.value = "";
   try {
-    const status = await AccountService.Login(cookie, remember);
+    const status = await AccountService.Login(cookie);
     loggedIn.value = status.loggedIn;
     quota.value = status.quota;
     used.value = status.used;

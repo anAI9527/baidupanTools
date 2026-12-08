@@ -4,8 +4,8 @@ BaiduPan Tools 是一个基于 Wails v3 和 Vue 3 的跨平台百度网盘桌面
 
 ## 功能范围
 
-- 使用百度网盘 Cookie 登录，可选保存到系统凭据管理器。
-- 仅读取选定目录中的普通文件，不递归扫描子目录。
+- 使用百度网盘 Cookie 登录，默认自动保存登录状态。
+- 读取选定目录后同时展示文件和文件夹，不递归扫描子目录。
 - 默认只处理文件名主体并保留扩展名，也可处理完整文件名。
 - 普通替换支持全量替换；正则支持 `$1` 捕获组引用。
 - 执行前展示原名称、新名称、冲突和非法名称。
@@ -73,7 +73,7 @@ Linux 构建产物位于 `bin/`。其他平台应使用对应的 Wails 构建任
 
 1. 从浏览器登录百度网盘，复制包含 `BDUSS` 和 `STOKEN` 的 Cookie。
 2. 在应用内粘贴 Cookie 并登录。
-3. 输入百度网盘目录，例如 `/我的资源`。
+3. 输入百度网盘目录，例如 `/我的资源`，读取文件和文件夹列表。
 4. 选择普通替换或正则替换，生成预览。
 5. 检查冲突和非法名称，选择冲突策略。
 6. 执行改名并查看逐文件结果。
@@ -87,7 +87,13 @@ Linux 构建产物位于 `bin/`。其他平台应使用对应的 Wails 构建任
 
 ## 安全说明
 
-Cookie 等同于账号访问凭据。应用不会把 Cookie 写入普通配置文件或日志；启用“保存到系统凭据管理器”后，Cookie 由操作系统凭据服务保存。不要提交 Cookie、截图凭据或将 Cookie 粘贴到公开 Issue。
+Cookie 等同于账号访问凭据。应用默认优先保存到系统凭据管理器；不可用时回退到用户配置目录下权限为 `0600` 的 `BaiduPanTools/session.json`。应用不会记录 Cookie，也不会向前端返回 Cookie。不要提交 Cookie、截图凭据或将 Cookie 粘贴到公开 Issue。
+
+## 与 BaiduPCS-Go 共用登录状态
+
+应用会按 BaiduPCS-Go 的规则查找 `pcs_config.json`，读取活动账号的 `cookies`、`BDUSS` 和 `STOKEN`。支持 `BAIDUPCS_GO_CONFIG_DIR` 环境变量；非 Windows 默认路径为 `~/.config/BaiduPCS-Go/pcs_config.json`，Windows 默认使用 `%APPDATA%\BaiduPCS-Go\pcs_config.json`。
+
+BaiduPCS-Go 配置只读导入，本应用不会修改它。恢复登录时依次尝试系统凭据管理器、本应用配置和 BaiduPCS-Go 配置。
 
 ## 项目结构
 

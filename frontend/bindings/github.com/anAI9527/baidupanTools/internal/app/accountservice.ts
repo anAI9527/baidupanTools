@@ -9,8 +9,8 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
-export function Login(cookie: string, remember: boolean): $CancellablePromise<$models.AccountStatus> {
-    return $Call.ByID(3068702535, cookie, remember);
+export function Login(cookie: string): $CancellablePromise<$models.AccountStatus> {
+    return $Call.ByID(3068702535, cookie);
 }
 
 export function Logout(): $CancellablePromise<void> {

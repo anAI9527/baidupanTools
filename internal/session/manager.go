@@ -7,7 +7,6 @@ import (
 	"sync"
 
 	"github.com/anAI9527/baidupanTools/internal/baidu"
-	"github.com/zalando/go-keyring"
 )
 
 type LoginStatus struct {
@@ -28,7 +27,7 @@ func NewManager(factory func(string) baidu.Client, store Store) *Manager {
 	return &Manager{factory: factory, store: store}
 }
 
-func (m *Manager) Activate(cookie string, remember bool) (LoginStatus, error) {
+func (m *Manager) Activate(cookie string) (LoginStatus, error) {
 	cookie = strings.TrimSpace(cookie)
 	if cookie == "" {
 		return LoginStatus{}, errors.New("Cookie 不能为空")
@@ -45,19 +44,15 @@ func (m *Manager) Activate(cookie string, remember bool) (LoginStatus, error) {
 	m.mu.Unlock()
 
 	status := LoginStatus{LoggedIn: true, Quota: total, Used: used}
-	if remember {
-		if err := m.store.Save(cookie); err != nil {
-			status.PersistenceWarning = fmt.Sprintf("Cookie 保存失败: %v", err)
-		}
-	} else if err := m.store.Delete(); err != nil {
-		status.PersistenceWarning = fmt.Sprintf("旧 Cookie 清除失败: %v", err)
+	if err := m.store.Save(cookie); err != nil {
+		status.PersistenceWarning = fmt.Sprintf("Cookie 保存失败: %v", err)
 	}
 	return status, nil
 }
 
 func (m *Manager) Restore() (LoginStatus, error) {
 	cookie, err := m.store.Load()
-	if errors.Is(err, keyring.ErrNotFound) {
+	if errors.Is(err, ErrNotFound) {
 		return LoginStatus{}, nil
 	}
 	if err != nil {

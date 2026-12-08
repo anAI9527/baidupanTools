@@ -10,6 +10,6 @@ export {
 
 export type {
     AccountStatus,
-    CloudFile,
+    CloudEntry,
     ExecutionResult
 } from "./models.js";

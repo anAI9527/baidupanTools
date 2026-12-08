@@ -10,8 +10,8 @@
 
 第一期包含：
 
-- Cookie 登录，可选保存到系统凭据管理器。
-- 浏览指定网盘目录并列出当前目录中的普通文件。
+- Cookie 登录，默认保存登录状态，并兼容读取 BaiduPCS-Go 配置。
+- 浏览指定网盘目录并列出当前目录中的文件和文件夹。
 - 普通文本替换和 Go RE2 正则替换。
 - 默认仅处理文件名主体，可切换为处理完整文件名。
 - 改名预览、冲突提示和用户选择的冲突策略。
@@ -32,7 +32,7 @@
 | 百度 API 接入 | 通过 Git 子模块固定 BaiduPCS-Go v4.0.2，复用其公开 `baidupcs` 包，不调用 CLI 二进制 |
 | 桌面框架 | Wails v3 |
 | 前端 | Vue 3、TypeScript、Vite |
-| 登录 | 第一期仅 Cookie；预留用户名密码登录扩展点 |
+| 登录 | 第一期仅 Cookie，默认持久化；兼容读取 BaiduPCS-Go 配置，预留用户名密码登录扩展点 |
 | 服务边界 | 按账号、改名及未来百度网盘功能域拆分 Wails Service |
 | 扫描范围 | 仅选定目录中的普通文件，不递归 |
 | 规则类型 | 普通文本替换、Go RE2 正则替换 |
@@ -170,14 +170,14 @@ BaiduPCS-Go 的 v4 tag 没有在 `go.mod` 中声明 `/v4` 主版本后缀，无�
 
 ## 登录与会话
 
-用户粘贴的 Cookie 通过 `baidupcs.NewPCSWithCookieStr` 创建 API 客户端，并通过配额查询验证有效性。应用使用 BaiduPCS-Go 默认应用 ID `266719`。
-
-选择“记住登录”时，Cookie 写入操作系统凭据管理器：
+用户粘贴的 Cookie 通过 `baidupcs.NewPCSWithCookieStr` 创建 API 客户端，并通过配额查询验证有效性。应用使用 BaiduPCS-Go 默认应用 ID `266719`。登录成功后始终尝试持久化：
 
 - 服务名：`BaiduPanTools`
 - 账号键：`baidu-cookie`
 
-凭据管理器读写失败不会使已通过验证的登录失效，但会向界面返回持久化警告。Cookie 不写入普通配置文件，不写日志，也不返回前端。
+恢复顺序为系统凭据管理器、本应用 `BaiduPanTools/session.json`、BaiduPCS-Go `pcs_config.json`。前两者可写；BaiduPCS-Go 配置只读。系统凭据管理器不可用时，本应用配置文件以 `0600` 权限保存 Cookie。Cookie 不写日志，也不返回前端。
+
+BaiduPCS-Go 配置兼容 `BAIDUPCS_GO_CONFIG_DIR`、可执行文件同级旧配置、Windows `%APPDATA%\BaiduPCS-Go` 和非 Windows `~/.config/BaiduPCS-Go`。只读取 `baidu_active_uid` 对应账号的 `cookies`、`BDUSS` 和 `STOKEN`。
 
 ## 执行与错误处理
 
@@ -209,11 +209,12 @@ BaiduPCS-Go 的 v4 tag 没有在 `go.mod` 中声明 `/v4` 主版本后缀，无�
 
 ## 验收标准
 
-- 粘贴有效 Cookie 后能列出指定目录中的普通文件。
+- 粘贴有效 Cookie 后能列出指定目录中的文件和文件夹。
 - 普通替换和正则替换均能生成正确预览，扩展名默认保持不变。
 - 预览能识别与已有条目及计划内部重名的冲突。
 - 用户可以选择三种冲突策略并看到对应结果。
 - 执行后每个文件都有成功、失败或跳过状态。
 - `AccountService` 与 `RenameService` 共享同一活动会话，不重复暴露 Cookie。
-- Cookie 不出现在日志、普通配置文件或前端返回值中。
+- 登录成功后可跨启动恢复，且能导入 BaiduPCS-Go 活动账号。
+- Cookie 不出现在日志或前端返回值中；文件回退存储权限必须为 `0600`。
 - `go test ./...`、前端生产构建和三个桌面平台的 Wails 构建通过。

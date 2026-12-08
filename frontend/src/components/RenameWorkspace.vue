@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import * as RenameService from "../../bindings/github.com/anAI9527/baidupanTools/internal/app/renameservice";
-import type { CloudFile, ExecutionResult } from "../../bindings/github.com/anAI9527/baidupanTools/internal/app/models";
+import type { CloudEntry, ExecutionResult } from "../../bindings/github.com/anAI9527/baidupanTools/internal/app/models";
 import type { Preview, Rule } from "../../bindings/github.com/anAI9527/baidupanTools/internal/renamer/models";
 import { ConflictPolicy, MatchMode, Scope } from "../../bindings/github.com/anAI9527/baidupanTools/internal/renamer/models";
+import DirectoryList from "./DirectoryList.vue";
 import PreviewTable from "./PreviewTable.vue";
 import ResultTable from "./ResultTable.vue";
 
 const directory = ref("/");
-const files = ref<CloudFile[]>([]);
+const entries = ref<CloudEntry[]>([]);
 const matchMode = ref<MatchMode>(MatchMode.MatchLiteral);
 const scope = ref<Scope>(Scope.ScopeStem);
 const pattern = ref("");
@@ -38,11 +39,12 @@ function showError(error: unknown) {
 async function loadFiles() {
   busy.value = true;
   try {
-    files.value = (await RenameService.ListFiles(directory.value)) ?? [];
+    entries.value = (await RenameService.ListEntries(directory.value)) ?? [];
     preview.value = null;
     result.value = null;
     messageKind.value = "info";
-    message.value = `已读取 ${files.value.length} 个文件`;
+    const folders = entries.value.filter((entry) => entry.isDir).length;
+    message.value = `已读取 ${entries.value.length} 项：${folders} 个文件夹，${entries.value.length - folders} 个文件`;
   } catch (error) {
     showError(error);
   } finally {
@@ -68,7 +70,7 @@ async function execute() {
   busy.value = true;
   try {
     result.value = await RenameService.ExecuteRename(directory.value, currentRule(), policy.value);
-    files.value = (await RenameService.ListFiles(directory.value)) ?? [];
+    entries.value = (await RenameService.ListEntries(directory.value)) ?? [];
     messageKind.value = result.value.failedCount > 0 ? "error" : "info";
     message.value = `执行完成：成功 ${result.value.successCount}，失败 ${result.value.failedCount}，跳过 ${result.value.skippedCount}`;
   } catch (error) {
@@ -89,7 +91,7 @@ onMounted(loadFiles);
         <h1 id="workspace-title">批量改名</h1>
         <p>对当前目录中的普通文件执行替换，确认预览后再写入网盘。</p>
       </div>
-      <span class="file-total">{{ files.length }} 个文件</span>
+      <span class="file-total">{{ entries.length }} 个条目</span>
     </header>
 
     <p v-if="message" class="notice" :class="messageKind" role="status" aria-live="polite">{{ message }}</p>
@@ -141,6 +143,7 @@ onMounted(loadFiles);
       </div>
     </section>
 
+    <DirectoryList :directory="directory" :entries="entries" />
     <PreviewTable
       :preview="preview"
       :policy="policy"

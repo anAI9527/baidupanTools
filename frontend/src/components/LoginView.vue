@@ -8,15 +8,14 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  login: [cookie: string, remember: boolean];
+  login: [cookie: string];
 }>();
 
 const cookie = ref("");
-const remember = ref(false);
 
 function submit() {
   if (!cookie.value.trim()) return;
-  emit("login", cookie.value, remember.value);
+  emit("login", cookie.value);
   cookie.value = "";
 }
 </script>
@@ -59,7 +58,7 @@ function submit() {
         <div class="login-card-heading">
           <span class="login-step">账号连接</span>
           <h2 id="login-form-title">登录百度网盘</h2>
-          <p>从浏览器复制百度网盘 Cookie。令牌只在当前应用内使用。</p>
+          <p>从浏览器复制百度网盘 Cookie。登录状态会自动保存到本机。</p>
         </div>
 
         <p v-if="message" class="notice" :class="messageKind" role="status" aria-live="polite">{{ message }}</p>
@@ -76,16 +75,12 @@ function submit() {
               required
             ></textarea>
           </label>
-          <label class="checkbox-row">
-            <input v-model="remember" type="checkbox" />
-            <span>使用系统凭据管理器保存</span>
-          </label>
           <button class="button primary login-submit" type="submit" :disabled="busy">
             {{ busy ? "正在验证…" : "连接百度网盘" }}
           </button>
         </form>
 
-        <p class="security-copy">不要将 Cookie 发送给他人或提交到公开仓库。</p>
+        <p class="security-copy">优先保存到系统凭据管理器；不可用时回退到权限为 0600 的本地配置。</p>
       </div>
     </section>
   </main>

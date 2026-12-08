@@ -14,7 +14,7 @@ import (
 var assets embed.FS
 
 func main() {
-	sessions := session.NewManager(baidu.NewPCSClient, session.NewKeyringStore())
+	sessions := session.NewManager(baidu.NewPCSClient, session.NewDefaultStore())
 
 	wailsApp := application.New(application.Options{
 		Name:        "百度网盘工具",

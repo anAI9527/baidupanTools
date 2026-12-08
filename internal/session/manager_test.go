@@ -33,7 +33,7 @@ func TestManagerActivateRestoreAndLogout(t *testing.T) {
 	store := &MemoryStore{}
 	manager := NewManager(func(string) baidu.Client { return fakeClient{} }, store)
 
-	status, err := manager.Activate(" BDUSS=test ", true)
+	status, err := manager.Activate(" BDUSS=test ")
 	if err != nil || !status.LoggedIn || status.Quota != 100 || status.Used != 10 {
 		t.Fatalf("Activate = %#v, %v", status, err)
 	}

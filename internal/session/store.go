@@ -6,6 +6,8 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
+var ErrNotFound = errors.New("credential not found")
+
 const (
 	serviceName = "BaiduPanTools"
 	accountName = "baidu-cookie"
@@ -24,7 +26,11 @@ func NewKeyringStore() Store {
 }
 
 func (keyringStore) Load() (string, error) {
-	return keyring.Get(serviceName, accountName)
+	cookie, err := keyring.Get(serviceName, accountName)
+	if errors.Is(err, keyring.ErrNotFound) {
+		return "", ErrNotFound
+	}
+	return cookie, err
 }
 
 func (keyringStore) Save(cookie string) error {
@@ -45,7 +51,7 @@ type MemoryStore struct {
 
 func (s *MemoryStore) Load() (string, error) {
 	if s.Value == "" {
-		return "", keyring.ErrNotFound
+		return "", ErrNotFound
 	}
 	return s.Value, nil
 }
