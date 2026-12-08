@@ -520,19 +520,10 @@ a:focus-visible {
   .login-message { padding: 2rem 0; }
   .login-message h1 { max-width: 16ch; font-size: clamp(2.2rem, 10vw, 3.5rem); }
   .feature-list { display: none; }
-  .app-layout { grid-template-columns: 1fr; }
-  .app-sidebar { position: static; width: 100%; min-width: 0; height: auto; padding: 0.8rem 1rem; }
-  .brand-lockup { padding-bottom: 0.75rem; }
-  .sidebar-nav { display: flex; gap: 0.35rem; overflow-x: auto; }
-  .nav-group-label, .nav-item.planned { display: none; }
-  .nav-item { width: auto; min-width: max-content; margin: 0; }
-  .nav-item svg { display: none; }
-  .nav-copy small { display: none; }
-  .sidebar-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.8rem; }
-  .account-block { margin-bottom: 0; }
-  .account-actions { display: flex; }
-  .logout-button { width: auto; padding-inline: 1rem; }
-  .add-user-button { width: auto; padding-inline: 1rem; }
+  .app-layout { grid-template-columns: 220px minmax(0, 1fr); }
+  .app-sidebar { width: 220px; min-width: 220px; padding-inline: 0.7rem; }
+  .brand-lockup { padding-inline: 0.3rem; }
+  .nav-item { padding-inline: 0.55rem; }
 }
 
 @media (max-width: 600px) {

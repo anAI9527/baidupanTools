@@ -15,7 +15,7 @@ func TestWindowOptionsStartNormalAndNotFullscreen(t *testing.T) {
 	if options.Width > 1100 || options.Height > 760 {
 		t.Fatalf("startup size = %dx%d; want no larger than 1100x760", options.Width, options.Height)
 	}
-	if options.MinWidth < 720 || options.MinHeight < 520 {
-		t.Fatalf("minimum size = %dx%d; too small for the full layout", options.MinWidth, options.MinHeight)
+	if options.MinWidth != 760 || options.MinHeight != 520 {
+		t.Fatalf("minimum size = %dx%d; want 760x520", options.MinWidth, options.MinHeight)
 	}
 }

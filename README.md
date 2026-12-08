@@ -115,7 +115,7 @@ Linux/macOS：
 - macOS：`.app`、`.dmg`、应用压缩包
 
 macOS 的 `.app`、`.dmg` 必须在 macOS 主机打包。CI 会在 Ubuntu 上同时生成 Linux 和交叉编译的 Windows 制品。
-macOS 上的 `all` 默认构建当前机器架构；需要另一架构时显式传入 `darwin-amd64` 或 `darwin-arm64`。
+macOS 上的 `all` 默认构建当前机器架构；需要另一架构时显式传入 `darwin-amd64` 或 `darwin-arm64`。窗口缩窄时左侧导航保持固定，仅收窄宽度。
 
 ## 使用流程
 
