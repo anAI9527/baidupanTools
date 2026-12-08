@@ -1,0 +1,206 @@
+# 百度网盘工具第一期设计与功能扩展规划
+
+**状态：** 已确认  
+**日期：** 2026-12-08  
+**项目：** `github.com/anAI9527/baidupanTools`
+
+## 目标与范围
+
+第一期提供一个基于 Wails v3 的跨平台桌面应用。用户粘贴百度网盘 Cookie 登录后，可以选择一个百度网盘目录，对目录内的普通文件执行普通文本替换或正则替换，并在确认预览结果后批量改名。
+
+第一期包含：
+
+- Cookie 登录，可选保存到系统凭据管理器。
+- 浏览指定网盘目录并列出当前目录中的普通文件。
+- 普通文本替换和 Go RE2 正则替换。
+- 默认仅处理文件名主体，可切换为处理完整文件名。
+- 改名预览、冲突提示和用户选择的冲突策略。
+- 逐文件执行、逐文件成功或失败结果。
+
+第一期不包含：
+
+- 用户名密码、短信或图片验证码登录。
+- 递归扫描子目录。
+- 除改名外的文件管理、分享、转存、离线下载或回收站操作。
+- 上传、下载和文件内容修改。
+- 本地文件系统批量改名。
+
+## 已确认决策
+
+| 主题 | 决策 |
+|---|---|
+| 百度 API 接入 | 直接依赖 BaiduPCS-Go v4.0.2 的公开 `baidupcs` 包，不调用 CLI 二进制 |
+| 桌面框架 | Wails v3 |
+| 前端 | Vue 3、TypeScript、Vite |
+| 登录 | 第一期仅 Cookie；预留用户名密码登录扩展点 |
+| 服务边界 | 按账号、改名及未来百度网盘功能域拆分 Wails Service |
+| 扫描范围 | 仅选定目录中的普通文件，不递归 |
+| 规则类型 | 普通文本替换、Go RE2 正则替换 |
+| 扩展名 | 默认保留，界面可切换为处理完整文件名 |
+| 冲突策略 | 整批拒绝、跳过冲突项、自动追加序号，由用户在预览后选择 |
+| 执行前校验 | 后端重新读取目录并重新生成计划，不信任前端提交的目标路径 |
+| 执行方式 | 逐文件调用改名 API，保证每个文件都有明确结果 |
+
+## 领域架构
+
+第一期实现 `AccountService` 和 `RenameService`。后续功能新增独立 Wails Service，不把它们继续堆入单一 `AppService`。
+
+```mermaid
+flowchart LR
+    UI[Vue 3 界面] --> ACCOUNT[AccountService]
+    UI --> RENAME[RenameService]
+    UI -. 后期 .-> FILE[FileService]
+    UI -. 后期 .-> TRANSFER[TransferService]
+    UI -. 后期 .-> OFFLINE[OfflineService]
+    UI -. 后期 .-> RECYCLE[RecycleService]
+    ACCOUNT --> SESSION[共享会话与凭据存储]
+    RENAME --> SESSION
+    FILE -.-> SESSION
+    TRANSFER -.-> SESSION
+    OFFLINE -.-> SESSION
+    RECYCLE -.-> SESSION
+    SESSION --> BAIDU[internal/baidu]
+    BAIDU --> PCS[BaiduPCS-Go baidupcs]
+    RENAME --> RENAMER[internal/renamer]
+```
+
+职责划分：
+
+- `AccountService`：登录、恢复会话、登出、当前账号；为多账号管理预留接口。
+- `RenameService`：目录文件读取、改名预览和改名执行。
+- `internal/session`：共享会话、活动客户端和系统凭据存储。
+- `internal/baidu`：封装 `baidupcs.BaiduPCS`，隔离第三方 API 和错误类型。
+- `internal/renamer`：纯业务逻辑，负责名称拆分、规则应用、冲突检测和执行计划。
+- `frontend/`：账号、目录、规则、预览和执行结果界面。
+
+## 功能域规划
+
+`/usr/bin/BaiduPCS-Go -h` 中百度账号相关功能映射如下：
+
+| CLI 命令 | 后期界面能力 | 目标服务 |
+|---|---|---|
+| `login` | Cookie 登录；后续增加用户名密码登录 | `AccountService` |
+| `loglist` | 已保存账号列表 | `AccountService` |
+| `su` | 切换活动账号 | `AccountService` |
+| `who` | 当前账号信息 | `AccountService` |
+| `logout` | 清理活动会话与已保存凭据 | `AccountService` |
+| `setastoken` | 设置或清除当前账号 accessToken | `AccountService` |
+
+百度网盘相关功能映射如下：
+
+| CLI 命令 | 后期界面能力 | 目标服务 |
+|---|---|---|
+| `cd` / `pwd` | 目录导航和当前路径 | 前端导航状态 + `FileService` |
+| `ls` / `tree` | 目录列表、树形浏览 | `FileService` |
+| `meta` | 文件或目录详情 | `FileService` |
+| `match` | 通配符匹配预览 | `FileService` |
+| `quota` | 容量与已用空间 | `FileService` |
+| `mkdir` | 创建目录 | `FileService` |
+| `cp` | 批量复制 | `FileService` |
+| `mv` | 批量移动、重命名 | `FileService` |
+| `rm` | 删除并二次确认 | `FileService` |
+| `search` | 文件搜索 | `FileService` |
+| `download` / `locate` | 下载、直链和进度任务 | `DownloadService` |
+| `upload` | 本地文件上传任务 | `UploadService` |
+| `share` / `export` | 分享管理和导出信息 | `ShareService` |
+| `transfer` | 分享链接转存 | `TransferService` |
+| `offlinedl` | 离线任务增删查 | `OfflineService` |
+| `recycle` | 回收站列表、恢复、删除 | `RecycleService` |
+
+## 扩展原则
+
+- 第一期只实现实际使用的 `AccountService` 和 `RenameService`，不创建空 Wails Service。
+- 新增功能域时复用共享 `session.Manager`，禁止各服务自行保存第二份活动 Cookie。
+- 底层能力按账号、文件、分享与转存、离线任务、回收站分组扩展 `internal/baidu` 接口。
+- 长任务统一使用任务模型，包含任务 ID、类型、状态、进度、取消和错误信息。
+- 文件列表统一返回稳定的条目模型，区分文件、目录及 `fs_id`，供改名、复制、删除、分享等功能复用。
+- 多账号能力从后期开始保存账号标识和活动账号，但第一期只保存一个 Cookie。
+
+## 源码复用边界
+
+`ls`、`tree`、`meta`、`search`、`match`、`quota`、`mkdir`、`cp`、`mv`、`rm`、`share`、`offlinedl` 和 `recycle` 可通过公开 `baidupcs` 方法实现。
+
+完整下载和上传编排位于 BaiduPCS-Go 的 `internal/pcscommand` 与 `internal/pcsfunctions`，外部项目不能直接导入。后期下载和上传优先在 `internal/baidu` 中重实现任务编排；只有在临时兼容需求下才评估调用 CLI 二进制，避免长期依赖文本输出。
+
+分享转存的高层流程当前也位于 `internal/pcscommand`。后期需要基于公开 `baidupcs` 分享接口实现本项目的 `TransferService`，并补充独立测试。
+
+## 改名规则
+
+文件名拆分为“主体 + 扩展名”。最后一个点位于首字符之后时视为扩展名分隔符。例如：
+
+| 文件名 | 主体 | 扩展名 |
+|---|---|---|
+| `报告.old.pdf` | `报告.old` | `.pdf` |
+| `.gitignore` | `.gitignore` | 空 |
+| `archive.tar.gz` | `archive.tar` | `.gz` |
+
+普通替换使用 `strings.ReplaceAll`，替换所有匹配文本。正则替换使用 Go `regexp` 包和 `ReplaceAllString`，支持 `$1` 捕获组引用。默认作用域为主体；选择完整文件名时，规则有机会修改扩展名。
+
+以下结果视为非法：空名称、`.`、`..`、包含 `/` 或 `\`、包含控制字符。其他百度接口限制由服务端错误返回。
+
+## 预览与冲突
+
+预览为每个文件生成原名称、新名称、状态和原因。状态包括：待执行、未变化、冲突、非法名称。
+
+冲突包括：
+
+- 新名称与目录中已有文件或目录同名。
+- 多个源文件计算得到相同的新名称。
+
+| 策略 | 行为 |
+|---|---|
+| 整批拒绝 | 存在任何冲突或非法名称时禁止执行 |
+| 跳过冲突 | 跳过冲突和非法文件，执行其余文件 |
+| 自动追加序号 | 为冲突名称追加 ` (1)`、` (2)`，保留扩展名；非法名称仍阻止执行 |
+
+自动追加序号最多尝试 999 次，仍无可用名称时返回错误。
+
+## 登录与会话
+
+用户粘贴的 Cookie 通过 `baidupcs.NewPCSWithCookieStr` 创建 API 客户端，并通过配额查询验证有效性。应用使用 BaiduPCS-Go 默认应用 ID `266719`。
+
+选择“记住登录”时，Cookie 写入操作系统凭据管理器：
+
+- 服务名：`BaiduPanTools`
+- 账号键：`baidu-cookie`
+
+凭据管理器读写失败不会使已通过验证的登录失效，但会向界面返回持久化警告。Cookie 不写入普通配置文件，不写日志，也不返回前端。
+
+## 执行与错误处理
+
+执行时，后端重新读取目标目录、重新应用相同规则并重新检查冲突。前端不能提交任意源路径和目标路径。
+
+计划中的文件按稳定顺序逐个调用 `BaiduPCS.Rename`。单个文件失败不会终止后续文件，结果中包含失败原因和成功、失败、跳过数量。网络或登录失效错误会映射为用户可读信息，但不会包含 Cookie。
+
+## 实施路线
+
+| 阶段 | 内容 |
+|---|---|
+| 第一期 | Cookie 登录、目录读取、批量普通/正则改名 |
+| 第二期 | 多账号列表与切换、当前账号、配额、目录树、元信息和搜索 |
+| 第三期 | 创建目录、复制、移动、删除与回收站 |
+| 第四期 | 分享、转存、离线下载任务 |
+| 第五期 | 下载、上传、直链和统一任务中心 |
+
+## 测试策略
+
+- `internal/renamer` 使用表驱动单元测试覆盖扩展名拆分、普通替换、正则替换、非法名称、重复目标和三种冲突策略。
+- `internal/baidu` 使用假实现覆盖目录映射、登录验证和错误传播。
+- `AccountService` 和 `RenameService` 使用假百度客户端与内存凭据存储分别测试会话和改名流程。
+- 前端以 TypeScript 编译、Vite 生产构建和手工端到端流程验证。
+- 发布前在 Windows、macOS 和 Linux 上分别执行 Wails 构建。
+
+## 发布与许可证
+
+第一期只使用 Wails（MIT）和 BaiduPCS-Go 的 Apache-2.0 `baidupcs` 包，不引入 GPL-3.0 的用户名密码登录模块。公开发布时需附带第三方许可证说明。未来如果加入用户名密码登录并直接链接 Baidu-Login，必须先确定整个项目的 GPL 兼容许可证方案。
+
+## 验收标准
+
+- 粘贴有效 Cookie 后能列出指定目录中的普通文件。
+- 普通替换和正则替换均能生成正确预览，扩展名默认保持不变。
+- 预览能识别与已有条目及计划内部重名的冲突。
+- 用户可以选择三种冲突策略并看到对应结果。
+- 执行后每个文件都有成功、失败或跳过状态。
+- `AccountService` 与 `RenameService` 共享同一活动会话，不重复暴露 Cookie。
+- Cookie 不出现在日志、普通配置文件或前端返回值中。
+- `go test ./...`、前端生产构建和三个桌面平台的 Wails 构建通过。
