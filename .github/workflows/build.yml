@@ -59,11 +59,21 @@ jobs:
           go test ./...
           go vet ./...
 
-      - name: Build application
-        run: wails3 build
+      - name: Package Linux and cross-compiled Windows
+        if: runner.os == 'Linux'
+        run: ./scripts/package.sh all
+
+      - name: Package macOS host architecture
+        if: runner.os == 'macOS'
+        run: ./scripts/package.sh all
+
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/package.ps1 -Target windows-amd64
 
       - uses: actions/upload-artifact@v4
         with:
           name: baidupanTools-${{ runner.os }}
-          path: bin/*
+          path: dist/**
           if-no-files-found: error

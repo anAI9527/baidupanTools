@@ -126,9 +126,7 @@ onMounted(() => loadEntries(true));
     <p v-if="message" class="notice" :class="messageKind" role="status" aria-live="polite">{{ message }}</p>
 
     <section class="setup-panel" aria-labelledby="setup-title">
-      <div class="setup-heading">
-        <div><h2 id="setup-title">操作设置</h2><p>先定位目录，再定义替换规则。</p></div>
-      </div>
+      <h2 id="setup-title" class="sr-only">操作设置</h2>
       <div class="setup-grid">
         <form class="setup-block directory-block" @submit.prevent="loadEntries(true)">
           <label class="field">

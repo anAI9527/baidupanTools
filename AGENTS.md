@@ -11,6 +11,8 @@ git submodule update --init --recursive
 npm --prefix frontend install
 wails3 generate bindings -clean -ts -i -d frontend/bindings
 wails3 dev
+./scripts/build.sh windows-amd64
+./scripts/package.sh all
 ```
 
 Run `go test ./... -race` and `go vet ./...` before every commit. Run `npm --prefix frontend run build` after frontend changes and `wails3 build` before release. Ensure `$(go env GOPATH)/bin` is on `PATH`.

@@ -35,9 +35,12 @@ go.work.sum
 logs
 .task/
 bin/
+dist/
 frontend/dist/
 frontend/node_modules/
 build/linux/appimage/build/
+build/linux/appimage/baidupantools
+build/linux/appimage/baidupantools.png
 build/linux/baidupantools.desktop
 build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
 build/ios/xcode/

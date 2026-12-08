@@ -72,6 +72,51 @@ wails3 build
 
 Linux 构建产物位于 `bin/`。其他平台应使用对应的 Wails 构建任务或在目标操作系统上执行 `wails3 build`。
 
+## 一键编译与打包
+
+Linux/macOS：
+
+```bash
+./scripts/build.sh linux-amd64
+./scripts/build.sh windows-amd64
+./scripts/build.sh darwin-amd64
+./scripts/build.sh darwin-arm64
+./scripts/build.sh all
+```
+
+打包使用：
+
+```bash
+./scripts/package.sh windows-amd64
+./scripts/package.sh linux-amd64
+./scripts/package.sh darwin-amd64
+./scripts/package.sh darwin-arm64
+./scripts/package.sh all
+```
+
+在 Linux 主机上可直接执行：
+
+```bash
+./scripts/build.sh windows-amd64
+./scripts/package.sh windows-amd64
+```
+
+这会生成 PE32+ x86-64 可执行文件，并在安装了 `makensis` 时生成 Windows NSIS 安装包。Windows 原生环境使用：
+
+```powershell
+.\scripts\build.ps1 -Target windows-amd64
+.\scripts\package.ps1 -Target windows-amd64
+```
+
+所有制品写入 `dist/<platform>-<arch>/`：
+
+- Linux：可执行文件、`tar.gz`、`.deb`
+- Windows：x86-64 `.exe`、NSIS 安装包
+- macOS：`.app`、`.dmg`、应用压缩包
+
+macOS 的 `.app`、`.dmg` 必须在 macOS 主机打包。CI 会在 Ubuntu 上同时生成 Linux 和交叉编译的 Windows 制品。
+macOS 上的 `all` 默认构建当前机器架构；需要另一架构时显式传入 `darwin-amd64` 或 `darwin-arm64`。
+
 ## 使用流程
 
 1. 从浏览器登录百度网盘，复制包含 `BDUSS` 和 `STOKEN` 的 Cookie。

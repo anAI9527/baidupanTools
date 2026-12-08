@@ -31,15 +31,24 @@ func main() {
 		},
 	})
 
-	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "百度网盘工具",
-		Width:            1180,
-		Height:           760,
-		BackgroundColour: application.NewRGB(245, 247, 250),
-		URL:              "/",
-	})
+	window := wailsApp.Window.NewWithOptions(newWindowOptions())
+	window.UnMaximise()
 
 	if err := wailsApp.Run(); err != nil {
 		log.Fatal(err)
+	}
+}
+
+func newWindowOptions() application.WebviewWindowOptions {
+	return application.WebviewWindowOptions{
+		Title:            "百度网盘工具",
+		Width:            1040,
+		Height:           620,
+		MinWidth:         760,
+		MinHeight:        520,
+		StartState:       application.WindowStateNormal,
+		InitialPosition:  application.WindowCentered,
+		BackgroundColour: application.NewRGB(245, 247, 250),
+		URL:              "/",
 	}
 }
