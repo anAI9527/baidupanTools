@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { AccountInfo } from "../../bindings/github.com/anAI9527/baidupanTools/internal/app/models";
 import { formatBytes } from "../format";
 
 const props = defineProps<{
+  accounts: AccountInfo[];
+  activeUid: number;
   quota: number;
   used: number;
   busy: boolean;
@@ -10,6 +13,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   logout: [];
+  switch: [uid: number];
+  add: [];
 }>();
 
 const navigation = [
@@ -24,6 +29,14 @@ const usage = computed(() => {
   if (props.quota <= 0) return "容量待读取";
   return `${formatBytes(props.used)} / ${formatBytes(props.quota)}`;
 });
+
+const activeAccount = computed(() => props.accounts.find((account) => account.active));
+const accountInitial = computed(() => activeAccount.value?.name.slice(0, 1) || "百");
+
+function switchAccount(event: Event) {
+  const uid = Number((event.target as HTMLSelectElement).value);
+  if (uid && uid !== props.activeUid) emit("switch", uid);
+}
 </script>
 
 <template>
@@ -68,10 +81,21 @@ const usage = computed(() => {
 
     <div class="sidebar-footer">
       <div class="account-block">
-        <span class="avatar" aria-hidden="true">百</span>
-        <div><strong>百度网盘账号</strong><small>{{ usage }}</small></div>
+        <span class="avatar" aria-hidden="true">{{ accountInitial }}</span>
+        <div class="account-copy">
+          <label for="account-select">当前账号</label>
+          <select id="account-select" class="account-select" :value="activeUid" :disabled="busy" @change="switchAccount">
+            <option v-for="account in accounts" :key="account.uid" :value="account.uid">
+              {{ account.name || `用户${account.uid}` }}
+            </option>
+          </select>
+          <small>{{ usage }}</small>
+        </div>
       </div>
-      <button class="logout-button" type="button" :disabled="busy" @click="emit('logout')">退出登录</button>
+      <div class="account-actions">
+        <button class="add-user-button" type="button" :disabled="busy" @click="emit('add')">添加用户</button>
+        <button class="logout-button" type="button" :disabled="busy" @click="emit('logout')">退出登录</button>
+      </div>
     </div>
   </aside>
 </template>

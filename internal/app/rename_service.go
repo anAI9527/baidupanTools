@@ -13,6 +13,12 @@ type CloudEntry struct {
 	FsID  int64  `json:"fsId"`
 }
 
+type EntryPage struct {
+	Entries []CloudEntry `json:"entries"`
+	Page    int          `json:"page"`
+	HasMore bool         `json:"hasMore"`
+}
+
 type ExecutionResult struct {
 	Items        []renamer.Item `json:"items"`
 	SuccessCount int            `json:"successCount"`
@@ -48,6 +54,28 @@ func (s *RenameService) ListEntries(directory string) ([]CloudEntry, error) {
 		})
 	}
 	return result, nil
+}
+
+func (s *RenameService) ListEntriesPage(directory string, page, pageSize int) (EntryPage, error) {
+	client, err := s.sessions.Current()
+	if err != nil {
+		return EntryPage{}, err
+	}
+	result, err := client.ListEntriesPage(directory, page, pageSize)
+	if err != nil {
+		return EntryPage{}, err
+	}
+
+	entries := make([]CloudEntry, 0, len(result.Entries))
+	for _, entry := range result.Entries {
+		entries = append(entries, CloudEntry{
+			Name:  entry.Name,
+			Path:  entry.Path,
+			IsDir: entry.IsDir,
+			FsID:  entry.FsID,
+		})
+	}
+	return EntryPage{Entries: entries, Page: result.Page, HasMore: result.HasMore}, nil
 }
 
 func (s *RenameService) PreviewRename(directory string, rule renamer.Rule) (renamer.Preview, error) {

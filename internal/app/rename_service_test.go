@@ -16,6 +16,18 @@ func (c *renameClient) Quota() (int64, int64, error) {
 	return 100, 10, nil
 }
 
+func (c *renameClient) Profile() (baidu.Profile, error) {
+	return baidu.Profile{UID: 1, Cookies: "BDUSS=test"}, nil
+}
+
+func (c *renameClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
+	return baidu.EntryPage{
+		Entries: []baidu.Entry{{Name: "first.txt", Path: "/资料/first.txt"}},
+		Page:    1,
+		HasMore: true,
+	}, nil
+}
+
 func (c *renameClient) ListEntries(string) ([]baidu.Entry, error) {
 	return []baidu.Entry{
 		{Name: "old-a.txt", Path: "/资料/old-a.txt"},
@@ -93,5 +105,25 @@ func TestRenameServiceListEntriesIncludesDirectories(t *testing.T) {
 	}
 	if !entries[2].IsDir || entries[2].Name != "folder" {
 		t.Fatalf("directory entry = %#v", entries[2])
+	}
+}
+
+func TestRenameServiceListEntriesPage(t *testing.T) {
+	client := &renameClient{}
+	manager := session.NewManager(
+		func(string) baidu.Client { return client },
+		&session.MemoryStore{},
+	)
+	if _, err := manager.Activate("BDUSS=test"); err != nil {
+		t.Fatal(err)
+	}
+	service := NewRenameService(manager)
+
+	page, err := service.ListEntriesPage("/资料", 1, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Entries) != 1 || page.Page != 1 || !page.HasMore {
+		t.Fatalf("page = %#v", page)
 	}
 }

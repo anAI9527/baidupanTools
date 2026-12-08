@@ -2,7 +2,9 @@ package baidu
 
 import (
 	"fmt"
+	"io"
 	"path"
+	"strings"
 
 	"github.com/qjfoidnh/BaiduPCS-Go/baidupcs"
 	"github.com/qjfoidnh/BaiduPCS-Go/baidupcs/pcserror"
@@ -17,28 +19,51 @@ type Entry struct {
 	FsID  int64  `json:"fsId"`
 }
 
+type Profile struct {
+	UID     int64
+	BDUSS   string
+	STOKEN  string
+	Cookies string
+}
+
+type EntryPage struct {
+	Entries []Entry
+	Page    int
+	HasMore bool
+}
+
 type Client interface {
 	Quota() (total, used int64, err error)
+	Profile() (Profile, error)
 	ListEntries(directory string) ([]Entry, error)
+	ListEntriesPage(directory string, page, pageSize int) (EntryPage, error)
 	Rename(from, to string) error
 }
 
 type pcsAPI interface {
 	QuotaInfo() (int64, int64, pcserror.Error)
+	UK() (int64, pcserror.Error)
+	GetBDUSS() string
 	FilesDirectoriesList(string, *baidupcs.OrderOptions) (baidupcs.FileDirectoryList, pcserror.Error)
+	PrepareFilesDirectoriesList(string, *baidupcs.OrderOptions, int, int) (io.ReadCloser, pcserror.Error)
 	Rename(string, string) pcserror.Error
 }
 
 type pcsClient struct {
-	api pcsAPI
+	api    pcsAPI
+	cookie string
 }
 
 func NewPCSClient(cookie string) Client {
-	return newWithAPI(baidupcs.NewPCSWithCookieStr(defaultAppID, cookie))
+	return newWithAPI(baidupcs.NewPCSWithCookieStr(defaultAppID, cookie), cookie)
 }
 
-func newWithAPI(api pcsAPI) Client {
-	return &pcsClient{api: api}
+func newWithAPI(api pcsAPI, cookies ...string) Client {
+	cookie := ""
+	if len(cookies) > 0 {
+		cookie = cookies[0]
+	}
+	return &pcsClient{api: api, cookie: cookie}
 }
 
 func (c *pcsClient) Quota() (int64, int64, error) {
@@ -70,9 +95,36 @@ func (c *pcsClient) ListEntries(directory string) ([]Entry, error) {
 	return entries, nil
 }
 
+func (c *pcsClient) Profile() (Profile, error) {
+	uid, err := c.api.UK()
+	if err != nil {
+		return Profile{}, fmt.Errorf("获取账号信息失败: %w", err)
+	}
+	bduss := c.api.GetBDUSS()
+	if bduss == "" {
+		bduss = cookieValue(c.cookie, "BDUSS")
+	}
+	return Profile{
+		UID:     uid,
+		BDUSS:   bduss,
+		STOKEN:  cookieValue(c.cookie, "STOKEN"),
+		Cookies: c.cookie,
+	}, nil
+}
+
 func (c *pcsClient) Rename(from, to string) error {
 	if err := c.api.Rename(from, to); err != nil {
 		return fmt.Errorf("改名失败: %w", err)
 	}
 	return nil
+}
+
+func cookieValue(cookies, name string) string {
+	for _, part := range strings.Split(cookies, ";") {
+		key, value, found := strings.Cut(strings.TrimSpace(part), "=")
+		if found && key == name {
+			return value
+		}
+	}
+	return ""
 }

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/anAI9527/baidupanTools/internal/baidu"
@@ -9,9 +11,15 @@ import (
 
 type quotaClient struct{}
 
-func (quotaClient) Quota() (int64, int64, error)              { return 100, 10, nil }
+func (quotaClient) Quota() (int64, int64, error) { return 100, 10, nil }
+func (quotaClient) Profile() (baidu.Profile, error) {
+	return baidu.Profile{UID: 1, Cookies: "BDUSS=test"}, nil
+}
 func (quotaClient) ListEntries(string) ([]baidu.Entry, error) { return nil, nil }
-func (quotaClient) Rename(string, string) error               { return nil }
+func (quotaClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
+	return baidu.EntryPage{}, nil
+}
+func (quotaClient) Rename(string, string) error { return nil }
 
 func TestAccountServiceLoginRestoreLogout(t *testing.T) {
 	store := &session.MemoryStore{}
@@ -39,5 +47,58 @@ func TestAccountServiceRejectsEmptyCookie(t *testing.T) {
 	))
 	if _, err := service.Login("   "); err == nil {
 		t.Fatal("Login should reject an empty cookie")
+	}
+}
+
+type profileClient struct {
+	cookie string
+}
+
+func (c profileClient) Quota() (int64, int64, error) { return 100, 10, nil }
+func (c profileClient) Profile() (baidu.Profile, error) {
+	uid := int64(1)
+	if strings.Contains(c.cookie, "second") {
+		uid = 2
+	}
+	return baidu.Profile{
+		UID:     uid,
+		BDUSS:   "bduss-" + string(rune('0'+uid)),
+		STOKEN:  "stoken-" + string(rune('0'+uid)),
+		Cookies: c.cookie,
+	}, nil
+}
+func (profileClient) ListEntries(string) ([]baidu.Entry, error) { return nil, nil }
+func (profileClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
+	return baidu.EntryPage{}, nil
+}
+func (profileClient) Rename(string, string) error { return nil }
+
+func TestAccountServiceSyncsAndSwitchesUsers(t *testing.T) {
+	repo := session.NewBaiduPCSConfigStore(filepath.Join(t.TempDir(), "pcs_config.json"))
+	store := &session.MemoryStore{}
+	manager := session.NewManager(
+		func(cookie string) baidu.Client { return profileClient{cookie: cookie} },
+		store,
+	)
+	service := NewAccountServiceWithConfig(manager, repo)
+
+	if _, err := service.Login("BDUSS=first; STOKEN=first"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Login("BDUSS=second; STOKEN=second"); err != nil {
+		t.Fatal(err)
+	}
+	accounts, err := service.ListAccounts()
+	if err != nil || len(accounts) != 2 || accounts[1].UID != 2 || !accounts[1].Active {
+		t.Fatalf("accounts = %#v, %v", accounts, err)
+	}
+
+	status, err := service.SwitchAccount(1)
+	if err != nil || !status.LoggedIn {
+		t.Fatalf("SwitchAccount = %#v, %v", status, err)
+	}
+	accounts, err = service.ListAccounts()
+	if err != nil || !accounts[0].Active {
+		t.Fatalf("accounts after switch = %#v, %v", accounts, err)
 	}
 }

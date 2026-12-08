@@ -9,7 +9,9 @@ export {
 };
 
 export type {
+    AccountInfo,
     AccountStatus,
     CloudEntry,
+    EntryPage,
     ExecutionResult
 } from "./models.js";

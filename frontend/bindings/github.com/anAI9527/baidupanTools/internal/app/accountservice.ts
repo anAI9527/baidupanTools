@@ -9,6 +9,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function ListAccounts(): $CancellablePromise<$models.AccountInfo[] | null> {
+    return $Call.ByID(1448734838);
+}
+
 export function Login(cookie: string): $CancellablePromise<$models.AccountStatus> {
     return $Call.ByID(3068702535, cookie);
 }
@@ -19,4 +23,8 @@ export function Logout(): $CancellablePromise<void> {
 
 export function RestoreSession(): $CancellablePromise<$models.AccountStatus> {
     return $Call.ByID(534867252);
+}
+
+export function SwitchAccount(uid: number): $CancellablePromise<$models.AccountStatus> {
+    return $Call.ByID(3475714181, uid);
 }

@@ -5,6 +5,12 @@
 // @ts-ignore: Unused imports
 import * as renamer$0 from "../renamer/models.js";
 
+export interface AccountInfo {
+    "uid": number;
+    "name": string;
+    "active": boolean;
+}
+
 export interface AccountStatus {
     "loggedIn": boolean;
     "quota": number;
@@ -17,6 +23,12 @@ export interface CloudEntry {
     "path": string;
     "isDir": boolean;
     "fsId": number;
+}
+
+export interface EntryPage {
+    "entries": CloudEntry[] | null;
+    "page": number;
+    "hasMore": boolean;
 }
 
 export interface ExecutionResult {

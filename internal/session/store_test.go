@@ -1,6 +1,8 @@
 package session
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -128,5 +130,104 @@ func TestBaiduPCSConfigPathUsesDotConfigOnUnix(t *testing.T) {
 	want := filepath.Join(home, ".config", "BaiduPCS-Go", "pcs_config.json")
 	if path != want {
 		t.Fatalf("path = %q; want %q", path, want)
+	}
+}
+
+func TestBaiduPCSConfigStoreUpsertCreatesCompatibleConfig(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "pcs_config.json")
+	store := NewBaiduPCSConfigStore(path)
+	credential := AccountCredential{
+		UID:     42,
+		Name:    "alice",
+		BDUSS:   "bduss-value",
+		STOKEN:  "stoken-value",
+		Cookies: "BDUSS=bduss-value; STOKEN=stoken-value",
+	}
+	if err := store.Upsert(credential); err != nil {
+		t.Fatal(err)
+	}
+
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("permissions = %o; want 600", info.Mode().Perm())
+	}
+	accounts, err := store.ListAccounts()
+	if err != nil || len(accounts) != 1 {
+		t.Fatalf("accounts = %#v, %v", accounts, err)
+	}
+	if !accounts[0].Active || accounts[0].UID != 42 || accounts[0].Name != "alice" {
+		t.Fatalf("account = %#v", accounts[0])
+	}
+	cookie, err := store.Load()
+	if err != nil || cookie != credential.Cookies {
+		t.Fatalf("Load = %q, %v", cookie, err)
+	}
+}
+
+func TestBaiduPCSConfigStoreUpsertPreservesExistingData(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "pcs_config.json")
+	data := `{
+  "baidu_active_uid": 1,
+  "custom_field": {"keep": true},
+  "baidu_user_list": [{"uid": 1, "name": "existing", "bduss": "old", "cookies": "BDUSS=old"}]
+}`
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := NewBaiduPCSConfigStore(path)
+	if err := store.Upsert(AccountCredential{
+		UID:     2,
+		Name:    "second",
+		BDUSS:   "new",
+		STOKEN:  "new-token",
+		Cookies: "BDUSS=new; STOKEN=new-token",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config map[string]any
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(&config); err != nil {
+		t.Fatal(err)
+	}
+	if config["custom_field"] == nil {
+		t.Fatal("custom field was not preserved")
+	}
+	accounts, err := store.ListAccounts()
+	if err != nil || len(accounts) != 2 {
+		t.Fatalf("accounts = %#v, %v", accounts, err)
+	}
+	if accounts[1].UID != 2 || !accounts[1].Active {
+		t.Fatalf("active account = %#v", accounts[1])
+	}
+}
+
+func TestBaiduPCSConfigStoreSetActive(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "pcs_config.json")
+	data := `{
+  "baidu_active_uid": 1,
+  "baidu_user_list": [
+    {"uid": 1, "name": "one", "cookies": "BDUSS=one"},
+    {"uid": 2, "name": "two", "cookies": "BDUSS=two"}
+  ]
+}`
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := NewBaiduPCSConfigStore(path)
+	if err := store.SetActive(2); err != nil {
+		t.Fatal(err)
+	}
+	cookie, err := store.Load()
+	if err != nil || cookie != "BDUSS=two" {
+		t.Fatalf("Load = %q, %v", cookie, err)
 	}
 }

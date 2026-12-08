@@ -1,6 +1,8 @@
 package baidu
 
 import (
+	"io"
+	"strings"
 	"testing"
 
 	"github.com/qjfoidnh/BaiduPCS-Go/baidupcs"
@@ -10,6 +12,8 @@ import (
 type fakePCS struct {
 	renamedFrom string
 	renamedTo   string
+	pageNum     int
+	page        int
 }
 
 func (f *fakePCS) QuotaInfo() (int64, int64, pcserror.Error) {
@@ -20,6 +24,21 @@ func (f *fakePCS) Rename(from, to string) pcserror.Error {
 	f.renamedFrom = from
 	f.renamedTo = to
 	return nil
+}
+
+func (f *fakePCS) UK() (int64, pcserror.Error) { return 123, nil }
+func (f *fakePCS) GetBDUSS() string            { return "bduss-value" }
+
+func (f *fakePCS) PrepareFilesDirectoriesList(_ string, _ *baidupcs.OrderOptions, num, page int) (io.ReadCloser, pcserror.Error) {
+	f.pageNum = num
+	f.page = page
+	if page > 1 {
+		return io.NopCloser(strings.NewReader(`{"errno":0,"list":[]}`)), nil
+	}
+	return io.NopCloser(strings.NewReader(`{"errno":0,"list":[
+		{"fs_id":1,"path":"/资料/a.txt","server_filename":"a.txt","isdir":0},
+		{"fs_id":2,"path":"/资料/sub","server_filename":"sub","isdir":1}
+	]}`)), nil
 }
 
 func (f *fakePCS) FilesDirectoriesList(string, *baidupcs.OrderOptions) (baidupcs.FileDirectoryList, pcserror.Error) {
@@ -49,5 +68,31 @@ func TestPCSClientRename(t *testing.T) {
 	}
 	if fake.renamedFrom != "/资料/a.txt" || fake.renamedTo != "/资料/b.txt" {
 		t.Fatalf("rename = %q -> %q", fake.renamedFrom, fake.renamedTo)
+	}
+}
+
+func TestPCSClientProfile(t *testing.T) {
+	client := newWithAPI(&fakePCS{}, "BDUSS=bduss-value; STOKEN=stoken-value")
+	profile, err := client.Profile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.UID != 123 || profile.BDUSS != "bduss-value" || profile.STOKEN != "stoken-value" {
+		t.Fatalf("profile = %#v", profile)
+	}
+}
+
+func TestPCSClientListEntriesPage(t *testing.T) {
+	fake := &fakePCS{}
+	client := newWithAPI(fake, "BDUSS=test")
+	page, err := client.ListEntriesPage("/资料", 1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Entries) != 2 || !page.HasMore {
+		t.Fatalf("page = %#v", page)
+	}
+	if fake.pageNum != 2 || fake.page != 1 {
+		t.Fatalf("pagination = num:%d page:%d", fake.pageNum, fake.page)
 	}
 }

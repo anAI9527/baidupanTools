@@ -21,6 +21,10 @@ export function ListEntries(directory: string): $CancellablePromise<$models.Clou
     return $Call.ByID(3999726565, directory);
 }
 
+export function ListEntriesPage(directory: string, page: number, pageSize: number): $CancellablePromise<$models.EntryPage> {
+    return $Call.ByID(946878582, directory, page, pageSize);
+}
+
 export function PreviewRename(directory: string, rule: renamer$0.Rule): $CancellablePromise<renamer$0.Preview> {
     return $Call.ByID(2827915551, directory, rule);
 }

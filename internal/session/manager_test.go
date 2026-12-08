@@ -8,9 +8,15 @@ import (
 
 type fakeClient struct{}
 
-func (fakeClient) Quota() (int64, int64, error)              { return 100, 10, nil }
+func (fakeClient) Quota() (int64, int64, error) { return 100, 10, nil }
+func (fakeClient) Profile() (baidu.Profile, error) {
+	return baidu.Profile{UID: 1, Cookies: "BDUSS=test"}, nil
+}
 func (fakeClient) ListEntries(string) ([]baidu.Entry, error) { return nil, nil }
-func (fakeClient) Rename(string, string) error               { return nil }
+func (fakeClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
+	return baidu.EntryPage{}, nil
+}
+func (fakeClient) Rename(string, string) error { return nil }
 
 func TestMemoryStore(t *testing.T) {
 	store := &MemoryStore{}

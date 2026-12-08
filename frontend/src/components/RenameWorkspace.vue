@@ -10,6 +10,9 @@ import ResultTable from "./ResultTable.vue";
 
 const directory = ref("/");
 const entries = ref<CloudEntry[]>([]);
+const page = ref(0);
+const hasMore = ref(false);
+const loadingMore = ref(false);
 const matchMode = ref<MatchMode>(MatchMode.MatchLiteral);
 const scope = ref<Scope>(Scope.ScopeStem);
 const pattern = ref("");
@@ -21,6 +24,7 @@ const message = ref("");
 const messageKind = ref<"info" | "error">("info");
 const busy = ref(false);
 const canPreview = computed(() => directory.value.trim() !== "" && pattern.value !== "" && !busy.value);
+const pageSize = 50;
 
 function currentRule(): Rule {
   return {
@@ -36,12 +40,23 @@ function showError(error: unknown) {
   message.value = error instanceof Error ? error.message : String(error);
 }
 
-async function loadFiles() {
-  busy.value = true;
+async function loadEntries(reset = true) {
+  if (reset) busy.value = true;
+  else loadingMore.value = true;
   try {
-    entries.value = (await RenameService.ListEntries(directory.value)) ?? [];
-    preview.value = null;
-    result.value = null;
+    const nextPage = reset ? 1 : page.value + 1;
+    const response = await RenameService.ListEntriesPage(directory.value, nextPage, pageSize);
+    const incoming = response.entries ?? [];
+    if (reset) {
+      entries.value = incoming;
+      preview.value = null;
+      result.value = null;
+    } else {
+      const existing = new Set(entries.value.map((entry) => entry.path));
+      entries.value.push(...incoming.filter((entry) => !existing.has(entry.path)));
+    }
+    page.value = response.page;
+    hasMore.value = response.hasMore;
     messageKind.value = "info";
     const folders = entries.value.filter((entry) => entry.isDir).length;
     message.value = `已读取 ${entries.value.length} 项：${folders} 个文件夹，${entries.value.length - folders} 个文件`;
@@ -49,7 +64,13 @@ async function loadFiles() {
     showError(error);
   } finally {
     busy.value = false;
+    loadingMore.value = false;
   }
+}
+
+async function openDirectory(entry: CloudEntry) {
+  directory.value = entry.path;
+  await loadEntries(true);
 }
 
 async function buildPreview() {
@@ -70,7 +91,10 @@ async function execute() {
   busy.value = true;
   try {
     result.value = await RenameService.ExecuteRename(directory.value, currentRule(), policy.value);
-    entries.value = (await RenameService.ListEntries(directory.value)) ?? [];
+    const refreshed = await RenameService.ListEntriesPage(directory.value, 1, pageSize);
+    entries.value = refreshed.entries ?? [];
+    page.value = refreshed.page;
+    hasMore.value = refreshed.hasMore;
     messageKind.value = result.value.failedCount > 0 ? "error" : "info";
     message.value = `执行完成：成功 ${result.value.successCount}，失败 ${result.value.failedCount}，跳过 ${result.value.skippedCount}`;
   } catch (error) {
@@ -80,7 +104,7 @@ async function execute() {
   }
 }
 
-onMounted(loadFiles);
+onMounted(() => loadEntries(true));
 </script>
 
 <template>
@@ -101,7 +125,7 @@ onMounted(loadFiles);
         <div><h2 id="setup-title">操作设置</h2><p>先定位目录，再定义替换规则。</p></div>
       </div>
       <div class="setup-grid">
-        <form class="setup-block directory-block" @submit.prevent="loadFiles">
+        <form class="setup-block directory-block" @submit.prevent="loadEntries(true)">
           <label class="field">
             <span>百度网盘目录</span>
             <input v-model="directory" type="text" placeholder="/我的资源" :disabled="busy" />
@@ -135,15 +159,22 @@ onMounted(loadFiles);
             </label>
           </div>
           <div class="rule-footer">
-            <p v-if="matchMode === MatchMode.MatchRegex" class="helper">Go RE2 语法，捕获组写作 $1。</p>
-            <span v-else class="helper">不扫描子目录，扩展名默认保持不变。</span>
+            <p v-if="matchMode === MatchMode.MatchRegex" class="helper">Go RE2 语法，捕获组写作 $1。预览不受列表分页限制。</p>
+            <span v-else class="helper">预览和改名会扫描当前目录全部文件，不受列表分页限制。</span>
             <button class="button primary" type="submit" :disabled="!canPreview">生成预览</button>
           </div>
         </form>
       </div>
     </section>
 
-    <DirectoryList :directory="directory" :entries="entries" />
+    <DirectoryList
+      :directory="directory"
+      :entries="entries"
+      :has-more="hasMore"
+      :loading-more="loadingMore"
+      @open="openDirectory"
+      @load-more="loadEntries(false)"
+    />
     <PreviewTable
       :preview="preview"
       :policy="policy"

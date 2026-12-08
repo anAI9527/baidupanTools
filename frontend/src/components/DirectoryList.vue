@@ -5,6 +5,13 @@ import type { CloudEntry } from "../../bindings/github.com/anAI9527/baidupanTool
 const props = defineProps<{
   directory: string;
   entries: CloudEntry[];
+  hasMore: boolean;
+  loadingMore: boolean;
+}>();
+
+const emit = defineEmits<{
+  open: [entry: CloudEntry];
+  loadMore: [];
 }>();
 
 const folderCount = computed(() => props.entries.filter((entry) => entry.isDir).length);
@@ -35,14 +42,17 @@ const fileCount = computed(() => props.entries.length - folderCount.value);
           </tr>
         </thead>
         <tbody>
-          <tr v-for="entry in entries" :key="entry.fsId || entry.path">
+          <tr v-for="entry in entries" :key="entry.path">
             <td>
               <span class="entry-name">
                 <svg class="entry-icon" :class="{ folder: entry.isDir }" viewBox="0 0 24 24" aria-hidden="true">
                   <path v-if="entry.isDir" d="M3 7h7l2 2h9v10H3z" />
                   <path v-else d="M6 3h8l4 4v14H6zM14 3v5h5" />
                 </svg>
-                <span class="filename">{{ entry.name }}</span>
+                <button v-if="entry.isDir" class="entry-link" type="button" @click="emit('open', entry)">
+                  {{ entry.name }}
+                </button>
+                <span v-else class="filename">{{ entry.name }}</span>
               </span>
             </td>
             <td><span class="type-badge" :class="{ folder: entry.isDir }">{{ entry.isDir ? "文件夹" : "文件" }}</span></td>
@@ -50,6 +60,12 @@ const fileCount = computed(() => props.entries.length - folderCount.value);
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div v-if="hasMore" class="load-more-row">
+      <button class="button secondary" type="button" :disabled="loadingMore" @click="emit('loadMore')">
+        {{ loadingMore ? "正在加载…" : "加载更多" }}
+      </button>
     </div>
   </section>
 </template>

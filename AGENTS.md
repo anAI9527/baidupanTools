@@ -29,6 +29,6 @@ Use short imperative commit messages such as `feat: add rename preview`. Pull re
 
 ## Security & Configuration
 
-Never commit Cookies, `BDUSS`, `STOKEN`, access tokens, or credential-manager dumps. Do not log Cookie values. Login persistence uses the system keyring, then a `0600` app config file, then read-only BaiduPCS-Go config import. Keep `third_party/BaiduPCS-Go` pinned at v4.0.2 unless the dependency and documentation are updated together.
+Never commit Cookies, `BDUSS`, `STOKEN`, access tokens, or credential-manager dumps. Do not log Cookie values. Login persistence uses the system keyring, then a `0600` app config file, then BaiduPCS-Go config. Account updates must preserve unknown BaiduPCS-Go config fields, keep `0600` permissions, and create a `.bak` before atomic writes. Keep `third_party/BaiduPCS-Go` pinned at v4.0.2 unless the dependency and documentation are updated together.
 
 The project is licensed under GPL-3.0 because BaiduPCS-Go links Baidu-Login's GPL-3.0 `bdcrypto` package. Preserve compatible licensing and third-party notices when adding dependencies.
