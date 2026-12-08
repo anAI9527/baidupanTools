@@ -393,7 +393,29 @@ tbody tr:last-child td { border-bottom: 0; }
   cursor: pointer;
 }
 .entry-link:hover { text-decoration: underline; }
-.path-link { color: var(--muted); font-family: inherit; }
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.breadcrumb-link {
+  max-width: 100%;
+  padding: 0.15rem 0.25rem;
+  border: 0;
+  border-radius: 4px;
+  color: var(--primary);
+  background: transparent;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.breadcrumb-link:hover { background: #edf5ff; text-decoration: underline; }
+.breadcrumb-current { padding: 0.15rem 0.25rem; color: var(--foreground); font-weight: 650; overflow-wrap: anywhere; }
+.breadcrumb-separator { color: #94a3b8; }
 .entry-icon {
   width: 1.2rem;
   height: 1.2rem;

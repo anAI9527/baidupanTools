@@ -73,6 +73,11 @@ async function openDirectory(entry: CloudEntry) {
   await loadEntries(true);
 }
 
+async function navigateToPath(path: string) {
+  directory.value = path;
+  await loadEntries(true);
+}
+
 async function buildPreview() {
   busy.value = true;
   result.value = null;
@@ -173,6 +178,7 @@ onMounted(() => loadEntries(true));
       :has-more="hasMore"
       :loading-more="loadingMore"
       @open="openDirectory"
+      @navigate="navigateToPath"
       @load-more="loadEntries(false)"
     />
     <PreviewTable

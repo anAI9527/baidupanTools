@@ -12,10 +12,20 @@ const props = defineProps<{
 const emit = defineEmits<{
   open: [entry: CloudEntry];
   loadMore: [];
+  navigate: [path: string];
 }>();
 
 const folderCount = computed(() => props.entries.filter((entry) => entry.isDir).length);
 const fileCount = computed(() => props.entries.length - folderCount.value);
+const breadcrumbs = computed(() => {
+  const cleaned = props.directory.replace(/^\/+|\/+$/g, "");
+  if (!cleaned) return [];
+  const parts = cleaned.split("/").filter(Boolean);
+  return parts.map((label, index) => ({
+    label,
+    path: `/${parts.slice(0, index + 1).join("/")}`,
+  }));
+});
 </script>
 
 <template>
@@ -23,7 +33,21 @@ const fileCount = computed(() => props.entries.length - folderCount.value);
     <div class="section-heading">
       <div>
         <h2 id="directory-list-heading">目录内容</h2>
-        <p class="section-subtitle">{{ directory }}</p>
+        <nav class="breadcrumbs" aria-label="当前目录路径">
+          <button class="breadcrumb-link" type="button" @click="emit('navigate', '/')">根目录</button>
+          <template v-for="(crumb, index) in breadcrumbs" :key="crumb.path">
+            <span class="breadcrumb-separator" aria-hidden="true">/</span>
+            <button
+              v-if="index < breadcrumbs.length - 1"
+              class="breadcrumb-link"
+              type="button"
+              @click="emit('navigate', crumb.path)"
+            >
+              {{ crumb.label }}
+            </button>
+            <span v-else class="breadcrumb-current" aria-current="page">{{ crumb.label }}</span>
+          </template>
+        </nav>
       </div>
       <span class="muted-count">{{ folderCount }} 个文件夹 · {{ fileCount }} 个文件</span>
     </div>
@@ -57,10 +81,7 @@ const fileCount = computed(() => props.entries.length - folderCount.value);
             </td>
             <td><span class="type-badge" :class="{ folder: entry.isDir }">{{ entry.isDir ? "文件夹" : "文件" }}</span></td>
             <td class="reason">
-              <button v-if="entry.isDir" class="entry-link path-link" type="button" @click="emit('open', entry)">
-                {{ entry.path }}
-              </button>
-              <span v-else>{{ entry.path }}</span>
+              {{ entry.path }}
             </td>
           </tr>
         </tbody>
