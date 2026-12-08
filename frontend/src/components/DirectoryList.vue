@@ -56,7 +56,12 @@ const fileCount = computed(() => props.entries.length - folderCount.value);
               </span>
             </td>
             <td><span class="type-badge" :class="{ folder: entry.isDir }">{{ entry.isDir ? "文件夹" : "文件" }}</span></td>
-            <td class="reason">{{ entry.path }}</td>
+            <td class="reason">
+              <button v-if="entry.isDir" class="entry-link path-link" type="button" @click="emit('open', entry)">
+                {{ entry.path }}
+              </button>
+              <span v-else>{{ entry.path }}</span>
+            </td>
           </tr>
         </tbody>
       </table>
