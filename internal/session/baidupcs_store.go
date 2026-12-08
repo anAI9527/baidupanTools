@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -365,25 +366,29 @@ func BaiduPCSConfigPath() (string, error) {
 		return filepath.Join(filepath.Dir(executable), dir, baiduPCSConfigName), nil
 	}
 
-	executable, err := os.Executable()
-	if err == nil {
-		legacy := filepath.Join(filepath.Dir(executable), baiduPCSConfigName)
-		if _, statErr := os.Stat(legacy); statErr == nil {
-			return legacy, nil
-		}
-	}
-
-	if runtime.GOOS == "windows" {
-		if dir := os.Getenv("APPDATA"); dir != "" {
-			return filepath.Join(dir, "BaiduPCS-Go", baiduPCSConfigName), nil
-		}
-	}
-
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".config", "BaiduPCS-Go", baiduPCSConfigName), nil
+	return defaultBaiduPCSConfigPath(runtime.GOOS, os.Getenv("APPDATA"), home)
+}
+
+func defaultBaiduPCSConfigPath(goos, appData, home string) (string, error) {
+	var base string
+	switch goos {
+	case "windows":
+		if appData == "" {
+			return "", errors.New("APPDATA 未设置，无法定位 BaiduPCS-Go 配置")
+		}
+		base = appData
+	default:
+		if home == "" {
+			return "", errors.New("HOME 未设置，无法定位 BaiduPCS-Go 配置")
+		}
+		base = path.Join(filepath.ToSlash(home), ".config")
+	}
+	base = strings.ReplaceAll(filepath.ToSlash(base), `\`, "/")
+	return filepath.FromSlash(path.Join(base, "BaiduPCS-Go", baiduPCSConfigName)), nil
 }
 
 func AppConfigPath() (string, error) {

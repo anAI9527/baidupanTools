@@ -133,6 +133,55 @@ func TestBaiduPCSConfigPathUsesDotConfigOnUnix(t *testing.T) {
 	}
 }
 
+func TestDefaultBaiduPCSConfigPathPlatforms(t *testing.T) {
+	tests := []struct {
+		name    string
+		goos    string
+		appData string
+		home    string
+		want    string
+	}{
+		{
+			name:    "windows",
+			goos:    "windows",
+			appData: `C:\Users\alice\AppData\Roaming`,
+			want:    "C:/Users/alice/AppData/Roaming/BaiduPCS-Go/pcs_config.json",
+		},
+		{
+			name: "linux",
+			goos: "linux",
+			home: "/home/alice",
+			want: "/home/alice/.config/BaiduPCS-Go/pcs_config.json",
+		},
+		{
+			name: "darwin",
+			goos: "darwin",
+			home: "/Users/alice",
+			want: "/Users/alice/.config/BaiduPCS-Go/pcs_config.json",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path, err := defaultBaiduPCSConfigPath(tt.goos, tt.appData, tt.home)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if filepath.ToSlash(path) != tt.want {
+				t.Fatalf("path = %q; want %q", path, tt.want)
+			}
+		})
+	}
+}
+
+func TestDefaultBaiduPCSConfigPathRequiresPlatformDirectory(t *testing.T) {
+	if _, err := defaultBaiduPCSConfigPath("windows", "", `C:\Users\alice`); err == nil {
+		t.Fatal("Windows path should require APPDATA")
+	}
+	if _, err := defaultBaiduPCSConfigPath("linux", "", ""); err == nil {
+		t.Fatal("Linux path should require HOME")
+	}
+}
+
 func TestBaiduPCSConfigStoreUpsertCreatesCompatibleConfig(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "pcs_config.json")
 	store := NewBaiduPCSConfigStore(path)

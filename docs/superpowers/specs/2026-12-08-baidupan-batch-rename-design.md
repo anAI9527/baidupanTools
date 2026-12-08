@@ -178,7 +178,7 @@ BaiduPCS-Go 的 v4 tag 没有在 `go.mod` 中声明 `/v4` 主版本后缀，无�
 
 恢复顺序为系统凭据管理器、本应用 `BaiduPanTools/session.json`、BaiduPCS-Go `pcs_config.json`。前两者可写；BaiduPCS-Go 配置只读。系统凭据管理器不可用时，本应用配置文件以 `0600` 权限保存 Cookie。Cookie 不写日志，也不返回前端。
 
-BaiduPCS-Go 配置兼容 `BAIDUPCS_GO_CONFIG_DIR`、可执行文件同级旧配置、Windows `%APPDATA%\BaiduPCS-Go` 和非 Windows `~/.config/BaiduPCS-Go`。只读取 `baidu_active_uid` 对应账号的 `cookies`、`BDUSS` 和 `STOKEN`。
+BaiduPCS-Go 配置兼容 `BAIDUPCS_GO_CONFIG_DIR`。默认 Windows 使用 `%APPDATA%\BaiduPCS-Go\pcs_config.json`，Linux 和 macOS 使用 `~/.config/BaiduPCS-Go/pcs_config.json`。只读取 `baidu_active_uid` 对应账号的 `cookies`、`BDUSS` 和 `STOKEN`。
 
 Cookie 登录成功后，应用通过 `BaiduPCS.UK()` 获取 UID，并将账号写回 BaiduPCS-Go 配置：
 
