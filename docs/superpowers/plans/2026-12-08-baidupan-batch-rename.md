@@ -14,14 +14,14 @@
 
 - 模块路径必须为 `github.com/anAI9527/baidupanTools`。
 - 远程仓库为 `git@github.com:anAI9527/baidupanTools.git`。
-- Wails 使用 `v3.0.0`，BaiduPCS-Go 使用 `v4.0.2`。
+- Wails 使用 `v3.0.0`；BaiduPCS-Go 固定在 Git 子模块 `third_party/BaiduPCS-Go` 的 `v4.0.2`。
 - 第一期只实现 `AccountService` 和 `RenameService`，不为未来功能创建空服务。
 - 只处理当前目录普通文件，不递归，不修改目录。
 - 默认仅处理文件名主体，可切换为完整文件名。
 - 普通替换替换全部匹配；正则使用 Go `regexp`，支持 `$1`。
 - 执行前必须重新读取目录并重新生成计划。
 - Cookie 不得写入日志、普通配置文件或前端返回结构。
-- 第一期不导入 `github.com/qjfoidnh/Baidu-Login`。
+- 第一期不直接调用用户名密码登录；`baidupcs` 间接链接的 Baidu-Login 代码要求项目采用 GPL-3.0。
 
 ---
 
@@ -64,8 +64,11 @@ Expected: 临时目录包含 `main.go`、`wails.yaml`、`build/`、`frontend/`�
 
 ```bash
 go get github.com/wailsapp/wails/v3@v3.0.0
-go get github.com/qjfoidnh/BaiduPCS-Go@v4.0.2
 go get github.com/zalando/go-keyring@v0.2.6
+git submodule add https://github.com/qjfoidnh/BaiduPCS-Go.git third_party/BaiduPCS-Go
+git -C third_party/BaiduPCS-Go checkout v4.0.2
+go mod edit -require=github.com/qjfoidnh/BaiduPCS-Go@v0.0.0
+go mod edit -replace=github.com/qjfoidnh/BaiduPCS-Go=./third_party/BaiduPCS-Go
 go mod tidy
 ```
 
@@ -819,14 +822,14 @@ Expected: PASS。
 ### Task 6: 实现 AccountService
 
 **Files:**
-- Create: `account_service.go`
-- Test: `account_service_test.go`
+- Create: `internal/app/account_service.go`
+- Test: `internal/app/account_service_test.go`
 
 **Interfaces:**
 - Consumes: `session.Manager`。
 - Produces:
   - `type AccountStatus struct { LoggedIn bool; Quota, Used int64; PersistenceWarning string }`
-  - `func NewAccountService() *AccountService`
+  - `func NewAccountService(manager *session.Manager) *AccountService`
   - `func (s *AccountService) Login(cookie string, remember bool) (AccountStatus, error)`
   - `func (s *AccountService) RestoreSession() (AccountStatus, error)`
   - `func (s *AccountService) Logout() error`
@@ -834,7 +837,7 @@ Expected: PASS。
 - [ ] **Step 1: 写测试**
 
 ```go
-package main
+package app
 
 import (
 	"testing"
@@ -851,7 +854,7 @@ func (quotaClient) Rename(string, string) error               { return nil }
 
 func TestAccountService(t *testing.T) {
 	store := &session.MemoryStore{}
-	service := newAccountService(session.NewManager(func(string) baidu.Client { return quotaClient{} }, store))
+	service := NewAccountService(session.NewManager(func(string) baidu.Client { return quotaClient{} }, store))
 	status, err := service.Login("BDUSS=test", true)
 	if err != nil || !status.LoggedIn || store.Value == "" {
 		t.Fatalf("login = %#v, %v", status, err)
@@ -865,12 +868,9 @@ func TestAccountService(t *testing.T) {
 - [ ] **Step 2: 实现服务**
 
 ```go
-package main
+package app
 
-import (
-	"github.com/anAI9527/baidupanTools/internal/baidu"
-	"github.com/anAI9527/baidupanTools/internal/session"
-)
+import "github.com/anAI9527/baidupanTools/internal/session"
 
 type AccountStatus struct {
 	LoggedIn           bool  `json:"loggedIn"`
@@ -881,11 +881,7 @@ type AccountStatus struct {
 
 type AccountService struct{ sessions *session.Manager }
 
-func NewAccountService() *AccountService {
-	return newAccountService(session.NewManager(baidu.NewPCSClient, session.NewKeyringStore()))
-}
-
-func newAccountService(manager *session.Manager) *AccountService {
+func NewAccountService(manager *session.Manager) *AccountService {
 	return &AccountService{sessions: manager}
 }
 
@@ -905,8 +901,8 @@ func (s *AccountService) Logout() error { return s.sessions.Logout() }
 - [ ] **Step 3: 运行并提交**
 
 ```bash
-go test . -run TestAccountService -v
-git add account_service.go account_service_test.go
+go test ./internal/app -run TestAccountService -v
+git add internal/app/account_service.go internal/app/account_service_test.go
 git commit -m "feat: add account service"
 ```
 
@@ -917,21 +913,21 @@ Expected: PASS。
 ### Task 7: 实现 RenameService
 
 **Files:**
-- Create: `rename_service.go`
-- Test: `rename_service_test.go`
+- Create: `internal/app/rename_service.go`
+- Test: `internal/app/rename_service_test.go`
 
 **Interfaces:**
 - Consumes: `session.Manager`、`baidu.Client`、`renamer`。
 - Produces:
   - `type CloudFile struct { Name, Path string }`
   - `type ExecutionResult struct { Items []renamer.Item; SuccessCount, FailedCount, SkippedCount int }`
-  - `func NewRenameService() *RenameService`
+  - `func NewRenameService(manager *session.Manager) *RenameService`
   - 方法 `ListFiles(string) ([]CloudFile, error)`、`PreviewRename(string, renamer.Rule) (renamer.Preview, error)`、`ExecuteRename(string, renamer.Rule, renamer.ConflictPolicy) (ExecutionResult, error)`。
 
 - [ ] **Step 1: 写测试**
 
 ```go
-package main
+package app
 
 import (
 	"testing"
@@ -962,7 +958,7 @@ func TestRenameService(t *testing.T) {
 	if _, err := manager.Activate("BDUSS=test", false); err != nil {
 		t.Fatal(err)
 	}
-	service := newRenameService(manager)
+	service := NewRenameService(manager)
 	files, err := service.ListFiles("/资料")
 	if err != nil || len(files) != 2 {
 		t.Fatalf("files = %#v, %v", files, err)
@@ -978,7 +974,7 @@ func TestRenameService(t *testing.T) {
 - [ ] **Step 2: 实现服务**
 
 ```go
-package main
+package app
 
 import (
 	"github.com/anAI9527/baidupanTools/internal/baidu"
@@ -1000,11 +996,7 @@ type ExecutionResult struct {
 
 type RenameService struct{ sessions *session.Manager }
 
-func NewRenameService() *RenameService {
-	return newRenameService(session.NewManager(baidu.NewPCSClient, session.NewKeyringStore()))
-}
-
-func newRenameService(manager *session.Manager) *RenameService {
+func NewRenameService(manager *session.Manager) *RenameService {
 	return &RenameService{sessions: manager}
 }
 
@@ -1094,10 +1086,10 @@ func splitEntries(entries []baidu.Entry) (files, existing []string) {
 
 ```go
 manager := session.NewManager(baidu.NewPCSClient, session.NewKeyringStore())
-app := application.New(application.Options{
+wailsApp := application.New(application.Options{
 	Services: []application.Service{
-		application.NewService(newAccountService(manager)),
-		application.NewService(newRenameService(manager)),
+		application.NewService(app.NewAccountService(manager)),
+		application.NewService(app.NewRenameService(manager)),
 	},
 	Assets: application.AssetOptions{
 		Handler: application.AssetFileServerFS(assets),
@@ -1108,9 +1100,9 @@ app := application.New(application.Options{
 - [ ] **Step 4: 生成绑定并测试**
 
 ```bash
-wails3 generate bindings -clean -d frontend/bindings
+wails3 generate bindings -clean -ts -i -d frontend/bindings
 go test ./... -v
-git add main.go rename_service.go rename_service_test.go frontend/bindings
+git add main.go internal/app frontend/bindings
 git commit -m "feat: add rename service with shared session"
 ```
 
@@ -1122,18 +1114,21 @@ Expected: 生成 `accountservice`、`renameservice` 和 `renamer` 模型绑定�
 
 **Files:**
 - Create: `frontend/src/App.vue`
-- Modify: `frontend/src/style.css`
+- Create: `frontend/src/components/LoginView.vue`
+- Create: `frontend/src/components/AppSidebar.vue`
+- Create: `frontend/src/components/RenameWorkspace.vue`
+- Modify: `frontend/public/style.css`
 
 **Interfaces:**
 - Consumes: 生成的 `AccountService`、`RenameService` 和 `renamer` 模型绑定。
-- Produces: 登录、目录读取、规则预览、冲突策略和执行结果界面。
+- Produces: 独立登录页、左侧导航、右侧改名工作区，以及目录、规则、预览和结果界面。
 
 - [ ] **Step 1: 实现状态与调用**
 
 ```ts
 import { onMounted, ref } from "vue";
-import * as AccountService from "../bindings/github.com/anAI9527/baidupanTools/accountservice";
-import * as RenameService from "../bindings/github.com/anAI9527/baidupanTools/renameservice";
+import * as AccountService from "../bindings/github.com/anAI9527/baidupanTools/internal/app/accountservice";
+import * as RenameService from "../bindings/github.com/anAI9527/baidupanTools/internal/app/renameservice";
 import {
   ConflictPolicy,
   MatchMode,
@@ -1203,18 +1198,14 @@ onMounted(async () => {
 
 - [ ] **Step 3: 实现模板**
 
-页面必须包含：
+页面结构必须包含：
 
-- 登录表单、记住登录复选框和退出登录按钮。
-- 网盘目录输入框与读取文件按钮。
-- 普通替换/正则替换选择器。
-- 文件名主体/完整文件名选择器。
-- 查找内容与替换内容输入框。
-- 文件列表和生成预览按钮。
-- 原名称、新名称、状态、原因预览表。
-- 冲突策略下拉框，默认整批拒绝。
-- 执行按钮、结果摘要和逐项结果表。
-- 错误与持久化警告区域。
+- 未登录时只显示独立登录页，包含 Cookie 表单、记住登录和错误提示。
+- 登录后左侧固定导航显示“批量改名”，并预留文件管理、分享转存、离线下载和回收站。
+- 左栏底部显示账号状态、网盘容量和退出登录按钮。
+- 右侧工作区包含目录输入、普通/正则替换、范围、查找和替换内容。
+- 右侧工作区显示预览表、冲突策略、执行按钮、结果摘要和逐项结果。
+- 窄屏时导航转为顶部横向导航，工作区单列显示。
 
 - [ ] **Step 4: 构建并手工验证**
 
@@ -1255,6 +1246,7 @@ README 必须说明第一期功能、依赖安装、Wails 构建命令、Cookie 
 ```text
 Wails v3 - MIT
 BaiduPCS-Go (baidupcs) - Apache-2.0
+Baidu-Login (bdcrypto) - GPL-3.0
 zalando/go-keyring - MIT
 ```
 
@@ -1268,7 +1260,7 @@ CI 矩阵使用 `ubuntu-latest`、`macos-latest`、`windows-latest`，执行：
 
 ```bash
 npm ci --prefix frontend
-wails3 generate bindings -clean -d frontend/bindings
+wails3 generate bindings -clean -ts -i -d frontend/bindings
 go test ./...
 wails3 build
 ```

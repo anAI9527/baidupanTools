@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { formatBytes } from "../format";
+
+const props = defineProps<{
+  quota: number;
+  used: number;
+  busy: boolean;
+}>();
+
+const emit = defineEmits<{
+  logout: [];
+}>();
+
+const navigation = [
+  { id: "rename", label: "批量改名", note: "当前功能", available: true },
+  { id: "files", label: "文件管理", note: "规划中", available: false },
+  { id: "transfer", label: "分享与转存", note: "规划中", available: false },
+  { id: "offline", label: "离线下载", note: "规划中", available: false },
+  { id: "recycle", label: "回收站", note: "规划中", available: false },
+];
+
+const usage = computed(() => {
+  if (props.quota <= 0) return "容量待读取";
+  return `${formatBytes(props.used)} / ${formatBytes(props.quota)}`;
+});
+</script>
+
+<template>
+  <aside class="app-sidebar">
+    <div class="brand-lockup">
+      <svg class="brand-symbol" viewBox="0 0 42 42" aria-hidden="true">
+        <path d="M7 13.5h11l3 3h14v15.5H7z" />
+        <path d="M12 9h10l3 3h8" />
+      </svg>
+      <div>
+        <strong>BaiduPan Tools</strong>
+        <span>网盘工作台</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="功能导航">
+      <p class="nav-group-label">工作区</p>
+      <template v-for="item in navigation" :key="item.id">
+        <a
+          v-if="item.available"
+          href="#main-content"
+          class="nav-item active"
+          aria-current="page"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 3h7l4 4v14H7z" />
+            <path d="M14 3v5h5M10 12h5M10 16h5" />
+          </svg>
+          <span class="nav-copy"><strong>{{ item.label }}</strong><small>{{ item.note }}</small></span>
+        </a>
+        <div v-else class="nav-item planned" aria-disabled="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path v-if="item.id === 'files'" d="M3 7h7l2 2h9v10H3z" />
+            <path v-else-if="item.id === 'transfer'" d="M4 8h13m-3-3 3 3-3 3M20 16H7m3 3-3-3 3-3" />
+            <path v-else-if="item.id === 'offline'" d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z" />
+            <path v-else d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13M10 11v5M14 11v5" />
+          </svg>
+          <span class="nav-copy"><strong>{{ item.label }}</strong><small>{{ item.note }}</small></span>
+        </div>
+      </template>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="account-block">
+        <span class="avatar" aria-hidden="true">百</span>
+        <div><strong>百度网盘账号</strong><small>{{ usage }}</small></div>
+      </div>
+      <button class="logout-button" type="button" :disabled="busy" @click="emit('logout')">退出登录</button>
+    </div>
+  </aside>
+</template>

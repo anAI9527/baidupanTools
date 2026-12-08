@@ -33,4 +33,14 @@ go.work.sum
 # .idea/
 # .vscode/
 logs
+.task/
+bin/
+frontend/dist/
+frontend/node_modules/
+build/linux/appimage/build/
+build/linux/baidupantools.desktop
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+build/ios/xcode/
+build/android/gen/
+build/android/overlay.json
 

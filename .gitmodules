@@ -1,0 +1,3 @@
+[submodule "third_party/BaiduPCS-Go"]
+	path = third_party/BaiduPCS-Go
+	url = https://github.com/qjfoidnh/BaiduPCS-Go.git

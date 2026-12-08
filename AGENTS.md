@@ -2,24 +2,33 @@
 
 ## Project Structure & Module Organization
 
-This directory is currently an empty project shell; it contains no source code, tests, assets, or build metadata. When adding code, place implementation files in a language-appropriate source directory such as `src/`, tests in a separate `tests/` directory, and static assets in `assets/`. Keep the repository root for build files, dependency manifests, and repository documentation.
+This is a Wails v3 desktop application. Keep Wails wiring in `main.go`, domain services in `internal/app`, BaiduPCS-Go adaptation in `internal/baidu`, rename rules in `internal/renamer`, and sessions in `internal/session`. Vue source lives in `frontend/src`, generated bindings in `frontend/bindings`, and platform assets in `build/`. Design documents belong in `docs/superpowers/`.
 
 ## Build, Test, and Development Commands
 
-No project-specific build or run commands exist yet. After initializing the project, document its exact commands here, for example `make build`, `npm test`, or `go test ./...`. Prefer reproducible commands that work from the repository root.
+```bash
+git submodule update --init --recursive
+npm --prefix frontend install
+wails3 generate bindings -clean -ts -i -d frontend/bindings
+wails3 dev
+```
+
+Run `go test ./... -race` and `go vet ./...` before every commit. Run `npm --prefix frontend run build` after frontend changes and `wails3 build` before release. Ensure `$(go env GOPATH)/bin` is on `PATH`.
 
 ## Coding Style & Naming Conventions
 
-Follow the idiomatic style for the language used. Use clear, descriptive names, one responsibility per file or module, and consistent formatting throughout the project. Once a formatter or linter is adopted, record the configuration and commands here, such as `gofmt`, `ruff format`, or `prettier --check`.
+Use `gofmt` for Go and the existing Vue TypeScript style. Exported Go types use PascalCase; JSON fields use lower camelCase. Keep Wails services focused by domain and register methods only on exported service types. Generated binding files must not be edited manually.
 
 ## Testing Guidelines
 
-No tests or testing framework are present. When tests are introduced, name test files after the unit they cover and use the language's standard test suffix, such as `*_test.go` for Go or `*.test.js` for JavaScript. Add tests for public behavior, edge cases, and bug fixes before marking a change complete. Ensure the full test suite passes before submitting.
+Use table-driven Go tests for rename rules, conflicts, policies, adapters, and services. Test behavior through public methods and inject fake `baidu.Client` or `session.Store` implementations. Run the full race-enabled suite before submitting. Real Baidu operations require a disposable test directory and must not run in automated tests.
 
 ## Commit & Pull Request Guidelines
 
-No commit history is available because this directory is not currently a Git repository, so no established commit convention can be inferred. Use short, imperative commit subjects, for example `Add input validation`. Pull requests should include a concise description of the change, the problem it solves, test evidence, and screenshots for user-visible changes. Link related issues and call out breaking changes or new configuration requirements explicitly.
+Use short imperative commit messages such as `feat: add rename preview`. Pull requests must describe the change, list verification commands, and include screenshots for UI changes. Link related issues and call out changes to generated bindings, submodules, permissions, or packaging.
 
-## Additional Requirements
+## Security & Configuration
 
-Do not commit secrets, credentials, generated build artifacts, or local environment files. Add any required ignore rules before introducing generated files.
+Never commit Cookies, `BDUSS`, `STOKEN`, access tokens, or credential-manager dumps. Do not log Cookie values. Keep `third_party/BaiduPCS-Go` pinned at v4.0.2 unless the dependency and documentation are updated together.
+
+The project is licensed under GPL-3.0 because BaiduPCS-Go links Baidu-Login's GPL-3.0 `bdcrypto` package. Preserve compatible licensing and third-party notices when adding dependencies.

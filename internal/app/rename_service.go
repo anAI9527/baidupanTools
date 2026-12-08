@@ -1,0 +1,110 @@
+package app
+
+import (
+	"github.com/anAI9527/baidupanTools/internal/baidu"
+	"github.com/anAI9527/baidupanTools/internal/renamer"
+	"github.com/anAI9527/baidupanTools/internal/session"
+)
+
+type CloudFile struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+}
+
+type ExecutionResult struct {
+	Items        []renamer.Item `json:"items"`
+	SuccessCount int            `json:"successCount"`
+	FailedCount  int            `json:"failedCount"`
+	SkippedCount int            `json:"skippedCount"`
+}
+
+type RenameService struct {
+	sessions *session.Manager
+}
+
+func NewRenameService(manager *session.Manager) *RenameService {
+	return &RenameService{sessions: manager}
+}
+
+func (s *RenameService) ListFiles(directory string) ([]CloudFile, error) {
+	client, err := s.sessions.Current()
+	if err != nil {
+		return nil, err
+	}
+	entries, err := client.ListEntries(directory)
+	if err != nil {
+		return nil, err
+	}
+
+	files := make([]CloudFile, 0, len(entries))
+	for _, entry := range entries {
+		if !entry.IsDir {
+			files = append(files, CloudFile{Name: entry.Name, Path: entry.Path})
+		}
+	}
+	return files, nil
+}
+
+func (s *RenameService) PreviewRename(directory string, rule renamer.Rule) (renamer.Preview, error) {
+	client, err := s.sessions.Current()
+	if err != nil {
+		return renamer.Preview{}, err
+	}
+	entries, err := client.ListEntries(directory)
+	if err != nil {
+		return renamer.Preview{}, err
+	}
+
+	files, existing := splitEntries(entries)
+	return renamer.BuildPreview(directory, files, existing, rule)
+}
+
+func (s *RenameService) ExecuteRename(directory string, rule renamer.Rule, policy renamer.ConflictPolicy) (ExecutionResult, error) {
+	client, err := s.sessions.Current()
+	if err != nil {
+		return ExecutionResult{}, err
+	}
+	entries, err := client.ListEntries(directory)
+	if err != nil {
+		return ExecutionResult{}, err
+	}
+
+	files, existing := splitEntries(entries)
+	preview, err := renamer.BuildPreview(directory, files, existing, rule)
+	if err != nil {
+		return ExecutionResult{}, err
+	}
+	items, err := renamer.Resolve(preview, existing, policy)
+	if err != nil {
+		return ExecutionResult{}, err
+	}
+
+	result := ExecutionResult{Items: items}
+	for index := range result.Items {
+		item := &result.Items[index]
+		switch item.Status {
+		case renamer.StatusReady:
+			if err := client.Rename(item.SourcePath, item.TargetPath); err != nil {
+				item.Status = renamer.StatusFailed
+				item.Reason = err.Error()
+				result.FailedCount++
+			} else {
+				item.Status = renamer.StatusSuccess
+				result.SuccessCount++
+			}
+		case renamer.StatusSkipped:
+			result.SkippedCount++
+		}
+	}
+	return result, nil
+}
+
+func splitEntries(entries []baidu.Entry) (files, existing []string) {
+	for _, entry := range entries {
+		existing = append(existing, entry.Name)
+		if !entry.IsDir {
+			files = append(files, entry.Name)
+		}
+	}
+	return files, existing
+}

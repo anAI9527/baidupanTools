@@ -29,7 +29,7 @@
 
 | 主题 | 决策 |
 |---|---|
-| 百度 API 接入 | 直接依赖 BaiduPCS-Go v4.0.2 的公开 `baidupcs` 包，不调用 CLI 二进制 |
+| 百度 API 接入 | 通过 Git 子模块固定 BaiduPCS-Go v4.0.2，复用其公开 `baidupcs` 包，不调用 CLI 二进制 |
 | 桌面框架 | Wails v3 |
 | 前端 | Vue 3、TypeScript、Vite |
 | 登录 | 第一期仅 Cookie；预留用户名密码登录扩展点 |
@@ -72,6 +72,17 @@ flowchart LR
 - `internal/baidu`：封装 `baidupcs.BaiduPCS`，隔离第三方 API 和错误类型。
 - `internal/renamer`：纯业务逻辑，负责名称拆分、规则应用、冲突检测和执行计划。
 - `frontend/`：账号、目录、规则、预览和执行结果界面。
+
+## 界面结构
+
+未登录时显示独立登录页：左侧为产品说明和文件管理语义的品牌视觉，右侧为 Cookie 登录卡。登录成功后进入应用工作区，不再保留登录表单。
+
+已登录界面使用固定左侧导航和右侧功能工作区：
+
+- 左侧导航展示“批量改名”当前功能，并以不可交互的“规划中”条目预留文件管理、分享转存、离线下载和回收站。
+- 导航底部显示账号状态、网盘容量和退出登录。
+- 右侧工作区按“目录与规则设置、改名预览、执行结果”的顺序组织。
+- 窄屏时侧栏转换为顶部横向导航，工作区单列显示。
 
 ## 功能域规划
 
@@ -123,6 +134,8 @@ flowchart LR
 完整下载和上传编排位于 BaiduPCS-Go 的 `internal/pcscommand` 与 `internal/pcsfunctions`，外部项目不能直接导入。后期下载和上传优先在 `internal/baidu` 中重实现任务编排；只有在临时兼容需求下才评估调用 CLI 二进制，避免长期依赖文本输出。
 
 分享转存的高层流程当前也位于 `internal/pcscommand`。后期需要基于公开 `baidupcs` 分享接口实现本项目的 `TransferService`，并补充独立测试。
+
+BaiduPCS-Go 的 v4 tag 没有在 `go.mod` 中声明 `/v4` 主版本后缀，无法直接作为 Go module 依赖。本项目使用 `third_party/BaiduPCS-Go` 子模块固定在 `v4.0.2`，并通过 `replace github.com/qjfoidnh/BaiduPCS-Go => ./third_party/BaiduPCS-Go` 复用源码。克隆项目时必须初始化子模块。
 
 ## 改名规则
 
@@ -192,7 +205,7 @@ flowchart LR
 
 ## 发布与许可证
 
-第一期只使用 Wails（MIT）和 BaiduPCS-Go 的 Apache-2.0 `baidupcs` 包，不引入 GPL-3.0 的用户名密码登录模块。公开发布时需附带第三方许可证说明。未来如果加入用户名密码登录并直接链接 Baidu-Login，必须先确定整个项目的 GPL 兼容许可证方案。
+第一期使用 Wails（MIT）和 BaiduPCS-Go 的 Apache-2.0 `baidupcs` 包。`baidupcs/internal/panhome` 会间接链接 Baidu-Login 的 GPL-3.0 `bdcrypto` 包，因此项目整体采用 GPL-3.0，并附带第三方许可证说明。
 
 ## 验收标准
 

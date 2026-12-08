@@ -1,0 +1,110 @@
+# BaiduPan Tools
+
+BaiduPan Tools 是一个基于 Wails v3 和 Vue 3 的跨平台百度网盘桌面工具。第一期提供 Cookie 登录、目录文件读取、普通替换、Go RE2 正则替换、冲突预览和批量改名。
+
+## 功能范围
+
+- 使用百度网盘 Cookie 登录，可选保存到系统凭据管理器。
+- 仅读取选定目录中的普通文件，不递归扫描子目录。
+- 默认只处理文件名主体并保留扩展名，也可处理完整文件名。
+- 普通替换支持全量替换；正则支持 `$1` 捕获组引用。
+- 执行前展示原名称、新名称、冲突和非法名称。
+- 冲突策略支持整批拒绝、跳过冲突项和自动追加序号。
+- 逐文件执行并展示成功、失败和跳过结果。
+
+第一期不包含用户名密码登录、上传、下载、移动、删除、分享或离线下载。
+
+## 环境要求
+
+- Go 1.26
+- Node.js 22 或更高版本
+- Wails v3.0.0
+- Git 子模块
+
+Ubuntu 构建依赖：
+
+```bash
+sudo apt-get install libgtk-4-dev libwebkitgtk-6.0-dev pkg-config build-essential
+```
+
+## 从源码运行
+
+克隆时必须初始化 BaiduPCS-Go 子模块：
+
+```bash
+git clone --recurse-submodules git@github.com:anAI9527/baidupanTools.git
+cd baidupanTools
+```
+
+已有仓库执行：
+
+```bash
+git submodule update --init --recursive
+```
+
+安装 Wails CLI，并确保 Go bin 目录在 `PATH` 中：
+
+```bash
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+export PATH="$(go env GOPATH)/bin:$PATH"
+```
+
+安装依赖、生成绑定并启动：
+
+```bash
+go mod download
+npm --prefix frontend install
+wails3 generate bindings -clean -ts -i -d frontend/bindings
+wails3 dev
+```
+
+## 构建与测试
+
+```bash
+go test ./... -race
+go vet ./...
+npm --prefix frontend run build
+wails3 build
+```
+
+Linux 构建产物位于 `bin/`。其他平台应使用对应的 Wails 构建任务或在目标操作系统上执行 `wails3 build`。
+
+## 使用流程
+
+1. 从浏览器登录百度网盘，复制包含 `BDUSS` 和 `STOKEN` 的 Cookie。
+2. 在应用内粘贴 Cookie 并登录。
+3. 输入百度网盘目录，例如 `/我的资源`。
+4. 选择普通替换或正则替换，生成预览。
+5. 检查冲突和非法名称，选择冲突策略。
+6. 执行改名并查看逐文件结果。
+
+正则替换使用 Go RE2，不支持回溯引用或 lookbehind。例如把数字编号转换为 `第01集`：
+
+```text
+查找：(\d+)
+替换：第$1集
+```
+
+## 安全说明
+
+Cookie 等同于账号访问凭据。应用不会把 Cookie 写入普通配置文件或日志；启用“保存到系统凭据管理器”后，Cookie 由操作系统凭据服务保存。不要提交 Cookie、截图凭据或将 Cookie 粘贴到公开 Issue。
+
+## 项目结构
+
+```text
+internal/app/       AccountService、RenameService
+internal/baidu/     BaiduPCS-Go API 适配
+internal/renamer/   文件规则、预览和冲突策略
+internal/session/   共享会话和凭据存储
+frontend/           Vue 3 界面与生成的绑定
+third_party/        BaiduPCS-Go v4.0.2 子模块
+docs/               设计文档和实施计划
+```
+
+## 后续规划
+
+账号域将扩展账号列表、切换、当前账号和 accessToken 管理。网盘域将按独立 Service 增加目录树、搜索、元信息、复制、移动、删除、回收站、分享、转存、离线下载、上传和下载任务。
+
+## 许可证
+
+项目使用 GPL-3.0。`baidupcs` 间接使用 Baidu-Login 的 GPL-3.0 加密代码，因此源码和分发构建均需遵守 GPL-3.0。第三方组件说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
