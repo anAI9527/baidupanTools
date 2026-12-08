@@ -4,6 +4,7 @@ import * as AccountService from "../bindings/github.com/anAI9527/baidupanTools/i
 import type { AccountInfo } from "../bindings/github.com/anAI9527/baidupanTools/internal/app/models";
 import AddUserDialog from "./components/AddUserDialog.vue";
 import AppSidebar from "./components/AppSidebar.vue";
+import DeleteWorkspace from "./components/DeleteWorkspace.vue";
 import LoginView from "./components/LoginView.vue";
 import RenameWorkspace from "./components/RenameWorkspace.vue";
 
@@ -15,6 +16,7 @@ const used = ref(0);
 const accounts = ref<AccountInfo[]>([]);
 const activeUid = ref(0);
 const workspaceKey = ref(0);
+const activeView = ref("rename");
 const message = ref("");
 const messageKind = ref<"info" | "error">("info");
 const workspaceMessage = ref("");
@@ -158,13 +160,16 @@ onMounted(async () => {
       :quota="quota"
       :used="used"
       :busy="busy"
+      :active-view="activeView"
       @switch="switchAccount"
       @add="openAddUser"
       @logout="logout"
+      @navigate="activeView = $event"
     />
     <main id="main-content" class="main-workspace">
       <p v-if="workspaceMessage" class="notice" :class="workspaceMessageKind" role="status">{{ workspaceMessage }}</p>
-      <RenameWorkspace :key="`${activeUid}-${workspaceKey}`" />
+      <RenameWorkspace v-if="activeView === 'rename'" :key="`rename-${activeUid}-${workspaceKey}`" />
+      <DeleteWorkspace v-else :key="`delete-${activeUid}-${workspaceKey}`" />
     </main>
   </div>
 

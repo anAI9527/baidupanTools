@@ -16,7 +16,9 @@ func (fakeClient) ListEntries(string) ([]baidu.Entry, error) { return nil, nil }
 func (fakeClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
 	return baidu.EntryPage{}, nil
 }
-func (fakeClient) Rename(string, string) error { return nil }
+func (fakeClient) ListRecursiveFiles(string) ([]baidu.Entry, error) { return nil, nil }
+func (fakeClient) Rename(string, string) error                      { return nil }
+func (fakeClient) Remove(string) error                              { return nil }
 
 func TestMemoryStore(t *testing.T) {
 	store := &MemoryStore{}

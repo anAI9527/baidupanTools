@@ -9,17 +9,19 @@ const props = defineProps<{
   quota: number;
   used: number;
   busy: boolean;
+  activeView: string;
 }>();
 
 const emit = defineEmits<{
   logout: [];
   switch: [uid: number];
   add: [];
+  navigate: [view: string];
 }>();
 
 const navigation = [
-  { id: "rename", label: "批量改名", note: "当前功能", available: true },
-  { id: "files", label: "文件管理", note: "规划中", available: false },
+  { id: "rename", label: "批量改名", note: "文件名替换", available: true },
+  { id: "delete", label: "批量删除", note: "按规则清理文件", available: true },
   { id: "transfer", label: "分享与转存", note: "规划中", available: false },
   { id: "offline", label: "离线下载", note: "规划中", available: false },
   { id: "recycle", label: "回收站", note: "规划中", available: false },
@@ -55,22 +57,26 @@ function switchAccount(event: Event) {
     <nav class="sidebar-nav" aria-label="功能导航">
       <p class="nav-group-label">工作区</p>
       <template v-for="item in navigation" :key="item.id">
-        <a
+        <button
           v-if="item.available"
-          href="#main-content"
-          class="nav-item active"
-          aria-current="page"
+          class="nav-item"
+          :class="{ active: activeView === item.id }"
+          type="button"
+          :aria-current="activeView === item.id ? 'page' : undefined"
+          @click="emit('navigate', item.id)"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg v-if="item.id === 'rename'" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M7 3h7l4 4v14H7z" />
             <path d="M14 3v5h5M10 12h5M10 16h5" />
           </svg>
+          <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13M10 11v5M14 11v5" />
+          </svg>
           <span class="nav-copy"><strong>{{ item.label }}</strong><small>{{ item.note }}</small></span>
-        </a>
+        </button>
         <div v-else class="nav-item planned" aria-disabled="true">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path v-if="item.id === 'files'" d="M3 7h7l2 2h9v10H3z" />
-            <path v-else-if="item.id === 'transfer'" d="M4 8h13m-3-3 3 3-3 3M20 16H7m3 3-3-3 3-3" />
+            <path v-if="item.id === 'transfer'" d="M4 8h13m-3-3 3 3-3 3M20 16H7m3 3-3-3 3-3" />
             <path v-else-if="item.id === 'offline'" d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z" />
             <path v-else d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13M10 11v5M14 11v5" />
           </svg>

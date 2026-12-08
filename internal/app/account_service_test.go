@@ -19,7 +19,9 @@ func (quotaClient) ListEntries(string) ([]baidu.Entry, error) { return nil, nil 
 func (quotaClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
 	return baidu.EntryPage{}, nil
 }
-func (quotaClient) Rename(string, string) error { return nil }
+func (quotaClient) ListRecursiveFiles(string) ([]baidu.Entry, error) { return nil, nil }
+func (quotaClient) Rename(string, string) error                      { return nil }
+func (quotaClient) Remove(string) error                              { return nil }
 
 func TestAccountServiceLoginRestoreLogout(t *testing.T) {
 	store := &session.MemoryStore{}
@@ -71,7 +73,9 @@ func (profileClient) ListEntries(string) ([]baidu.Entry, error) { return nil, ni
 func (profileClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
 	return baidu.EntryPage{}, nil
 }
-func (profileClient) Rename(string, string) error { return nil }
+func (profileClient) ListRecursiveFiles(string) ([]baidu.Entry, error) { return nil, nil }
+func (profileClient) Rename(string, string) error                      { return nil }
+func (profileClient) Remove(string) error                              { return nil }
 
 func TestAccountServiceSyncsAndSwitchesUsers(t *testing.T) {
 	repo := session.NewBaiduPCSConfigStore(filepath.Join(t.TempDir(), "pcs_config.json"))

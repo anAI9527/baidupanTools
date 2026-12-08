@@ -14,6 +14,7 @@ type fakePCS struct {
 	renamedTo   string
 	pageNum     int
 	page        int
+	removed     []string
 }
 
 func (f *fakePCS) QuotaInfo() (int64, int64, pcserror.Error) {
@@ -39,6 +40,17 @@ func (f *fakePCS) PrepareFilesDirectoriesList(_ string, _ *baidupcs.OrderOptions
 		{"fs_id":1,"path":"/资料/a.txt","server_filename":"a.txt","isdir":0},
 		{"fs_id":2,"path":"/资料/sub","server_filename":"sub","isdir":1}
 	]}`)), nil
+}
+
+func (f *fakePCS) FilesDirectoriesRecurseList(_ string, _ *baidupcs.OrderOptions, handle baidupcs.HandleFileDirectoryFunc) baidupcs.FileDirectoryList {
+	handle(0, "/资料/a.txt", &baidupcs.FileDirectory{Path: "/资料/a.txt", Filename: "a.txt", FsID: 1}, nil)
+	handle(0, "/资料/sub", &baidupcs.FileDirectory{Path: "/资料/sub", Filename: "sub", FsID: 2, Isdir: true}, nil)
+	return nil
+}
+
+func (f *fakePCS) Remove(paths ...string) pcserror.Error {
+	f.removed = append(f.removed, paths...)
+	return nil
 }
 
 func (f *fakePCS) FilesDirectoriesList(string, *baidupcs.OrderOptions) (baidupcs.FileDirectoryList, pcserror.Error) {
@@ -94,5 +106,27 @@ func TestPCSClientListEntriesPage(t *testing.T) {
 	}
 	if fake.pageNum != 2 || fake.page != 1 {
 		t.Fatalf("pagination = num:%d page:%d", fake.pageNum, fake.page)
+	}
+}
+
+func TestPCSClientListRecursiveFiles(t *testing.T) {
+	client := newWithAPI(&fakePCS{})
+	entries, err := client.ListRecursiveFiles("/资料")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name != "a.txt" || entries[0].IsDir {
+		t.Fatalf("entries = %#v", entries)
+	}
+}
+
+func TestPCSClientRemove(t *testing.T) {
+	fake := &fakePCS{}
+	client := newWithAPI(fake)
+	if err := client.Remove("/资料/a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if len(fake.removed) != 1 || fake.removed[0] != "/资料/a.txt" {
+		t.Fatalf("removed = %#v", fake.removed)
 	}
 }

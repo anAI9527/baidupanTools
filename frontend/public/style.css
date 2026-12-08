@@ -232,7 +232,7 @@ h2 { letter-spacing: -0.02em; }
   text-align: left;
   text-decoration: none;
 }
-.nav-item[aria-current="page"] { cursor: pointer; }
+button.nav-item { cursor: pointer; }
 .nav-item.active {
   color: #fff;
   background: rgba(37, 99, 235, 0.22);
@@ -376,11 +376,22 @@ input:disabled, select:disabled, textarea:disabled, button:disabled { cursor: no
 }
 .button.primary { color: #fff; background: var(--primary); }
 .button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+.button.danger { color: #fff; background: #c62828; }
+.button.danger:hover:not(:disabled) { background: #a91f1f; }
 .button.secondary { color: var(--foreground); background: var(--surface); border-color: var(--border); }
 .button.secondary:hover:not(:disabled) { background: var(--surface-muted); border-color: #b8c4d3; }
 .button.full { width: 100%; }
 .helper { margin-top: 0.5rem; color: var(--subtle); font-size: 0.7rem; line-height: 1.35; }
 .rule-footer .helper { margin-top: 0; }
+.delete-controls {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) 130px minmax(180px, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+.delete-options { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.5rem; }
+.check-inline { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--muted); font-size: 0.8rem; }
+.check-inline input { width: 1rem; min-height: 1rem; height: 1rem; padding: 0; }
 
 .panel { padding: 1.1rem; margin-bottom: 1rem; }
 .workspace-panel { min-height: 280px; }
@@ -456,6 +467,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .status-conflict, .status-invalid, .status-failed { background: var(--danger-bg); color: var(--danger); }
 .status-skipped { background: var(--warning-bg); color: var(--warning); }
 .status-success { background: var(--success-bg); color: var(--success); }
+.delete-ready { background: var(--warning-bg); color: var(--warning); }
+.delete-deleted { background: var(--success-bg); color: var(--success); }
+.delete-failed { background: var(--danger-bg); color: var(--danger); }
+.delete-warning { margin-bottom: 0.8rem; padding: 0.65rem 0.75rem; border-left: 3px solid #c62828; color: var(--danger); background: var(--danger-bg); font-size: 0.82rem; }
+.delete-confirm { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
 .execute-bar { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .load-more-row { display: flex; justify-content: center; margin-top: 0.85rem; }
 
@@ -512,6 +528,7 @@ a:focus-visible {
   .setup-grid { grid-template-columns: 1fr; }
   .directory-block { padding-right: 0; padding-bottom: 0.55rem; border-right: 0; border-bottom: 1px solid var(--border); }
   .field-grid { grid-template-columns: 1fr 1fr; }
+  .delete-controls { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 860px) {
@@ -532,6 +549,8 @@ a:focus-visible {
   .field-grid { grid-template-columns: 1fr; }
   .setup-block { flex-direction: column; align-items: stretch; }
   .rule-footer, .execute-bar { align-items: stretch; flex-direction: column; }
+  .delete-controls { grid-template-columns: 1fr; }
+  .delete-options, .delete-confirm { align-items: stretch; flex-direction: column; }
   .field.compact { min-width: 0; }
   .login-card { padding: 1.3rem; }
   .sidebar-footer { align-items: stretch; flex-direction: column; }

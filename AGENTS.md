@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This is a Wails v3 desktop application. Keep Wails wiring in `main.go`, domain services in `internal/app`, BaiduPCS-Go adaptation in `internal/baidu`, rename rules in `internal/renamer`, and sessions in `internal/session`. Vue source lives in `frontend/src`, generated bindings in `frontend/bindings`, and platform assets in `build/`. Design documents belong in `docs/superpowers/`.
+This is a Wails v3 desktop application. Keep Wails wiring in `main.go`, domain services in `internal/app`, BaiduPCS-Go adaptation in `internal/baidu`, rename rules in `internal/renamer`, delete matching in `internal/deleter`, and sessions in `internal/session`. Vue source lives in `frontend/src`, generated bindings in `frontend/bindings`, and platform assets in `build/`. Design documents belong in `docs/superpowers/`.
 
 ## Build, Test, and Development Commands
 

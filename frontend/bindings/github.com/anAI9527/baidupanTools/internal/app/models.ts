@@ -3,6 +3,9 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as deleter$0 from "../deleter/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as renamer$0 from "../renamer/models.js";
 
 export interface AccountInfo {
@@ -23,6 +26,20 @@ export interface CloudEntry {
     "path": string;
     "isDir": boolean;
     "fsId": number;
+}
+
+export interface DeletePreview {
+    "directory": string;
+    "recursive": boolean;
+    "rule": deleter$0.Rule;
+    "items": deleter$0.Item[] | null;
+    "matchCount": number;
+}
+
+export interface DeleteResult {
+    "items": deleter$0.Item[] | null;
+    "successCount": number;
+    "failedCount": number;
 }
 
 export interface EntryPage {

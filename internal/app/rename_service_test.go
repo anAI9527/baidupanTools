@@ -28,6 +28,8 @@ func (c *renameClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error
 	}, nil
 }
 
+func (c *renameClient) ListRecursiveFiles(string) ([]baidu.Entry, error) { return nil, nil }
+
 func (c *renameClient) ListEntries(string) ([]baidu.Entry, error) {
 	return []baidu.Entry{
 		{Name: "old-a.txt", Path: "/资料/old-a.txt"},
@@ -40,6 +42,8 @@ func (c *renameClient) Rename(from, to string) error {
 	c.renamed = append(c.renamed, [2]string{from, to})
 	return nil
 }
+
+func (c *renameClient) Remove(string) error { return nil }
 
 func TestRenameServiceListPreviewAndExecute(t *testing.T) {
 	client := &renameClient{}

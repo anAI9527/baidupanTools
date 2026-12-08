@@ -21,6 +21,7 @@ func main() {
 		Description: "百度网盘批量文件工具",
 		Services: []application.Service{
 			application.NewService(app.NewAccountService(sessions)),
+			application.NewService(app.NewDeleteService(sessions)),
 			application.NewService(app.NewRenameService(sessions)),
 		},
 		Assets: application.AssetOptions{

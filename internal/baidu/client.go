@@ -37,7 +37,9 @@ type Client interface {
 	Profile() (Profile, error)
 	ListEntries(directory string) ([]Entry, error)
 	ListEntriesPage(directory string, page, pageSize int) (EntryPage, error)
+	ListRecursiveFiles(directory string) ([]Entry, error)
 	Rename(from, to string) error
+	Remove(path string) error
 }
 
 type pcsAPI interface {
@@ -45,8 +47,10 @@ type pcsAPI interface {
 	UK() (int64, pcserror.Error)
 	GetBDUSS() string
 	FilesDirectoriesList(string, *baidupcs.OrderOptions) (baidupcs.FileDirectoryList, pcserror.Error)
+	FilesDirectoriesRecurseList(string, *baidupcs.OrderOptions, baidupcs.HandleFileDirectoryFunc) baidupcs.FileDirectoryList
 	PrepareFilesDirectoriesList(string, *baidupcs.OrderOptions, int, int) (io.ReadCloser, pcserror.Error)
 	Rename(string, string) pcserror.Error
+	Remove(...string) pcserror.Error
 }
 
 type pcsClient struct {
@@ -112,9 +116,43 @@ func (c *pcsClient) Profile() (Profile, error) {
 	}, nil
 }
 
+func (c *pcsClient) ListRecursiveFiles(directory string) ([]Entry, error) {
+	var callbackErr pcserror.Error
+	entries := make([]Entry, 0)
+	c.api.FilesDirectoriesRecurseList(
+		path.Clean(directory),
+		baidupcs.DefaultOrderOptions,
+		func(_ int, _ string, item *baidupcs.FileDirectory, err pcserror.Error) bool {
+			if err != nil {
+				callbackErr = err
+				return false
+			}
+			if item != nil && !item.Isdir {
+				entries = append(entries, Entry{
+					Name: item.Filename,
+					Path: item.Path,
+					FsID: item.FsID,
+				})
+			}
+			return true
+		},
+	)
+	if callbackErr != nil {
+		return nil, fmt.Errorf("递归读取目录失败: %w", callbackErr)
+	}
+	return entries, nil
+}
+
 func (c *pcsClient) Rename(from, to string) error {
 	if err := c.api.Rename(from, to); err != nil {
 		return fmt.Errorf("改名失败: %w", err)
+	}
+	return nil
+}
+
+func (c *pcsClient) Remove(target string) error {
+	if err := c.api.Remove(target); err != nil {
+		return fmt.Errorf("删除失败: %w", err)
 	}
 	return nil
 }
