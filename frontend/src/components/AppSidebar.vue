@@ -21,11 +21,13 @@ const emit = defineEmits<{
 }>();
 
 const navigation = [
+  { id: "files", label: "文件管理", note: "浏览与搜索", available: true },
   { id: "rename", label: "批量改名", note: "文件名替换", available: true },
   { id: "delete", label: "批量删除", note: "按规则清理文件", available: true },
-  { id: "transfer", label: "分享与转存", note: "规划中", available: false },
+  { id: "transfer", label: "转存", note: "分享链接保存", available: true },
+  { id: "shares", label: "分享管理", note: "查看与取消", available: true },
   { id: "offline", label: "离线下载", note: "规划中", available: false },
-  { id: "recycle", label: "回收站", note: "规划中", available: false },
+  { id: "recycle", label: "回收站", note: "还原与清理", available: true },
 ];
 
 const usage = computed(() => {
@@ -66,9 +68,23 @@ function switchAccount(event: Event) {
           :aria-current="activeView === item.id ? 'page' : undefined"
           @click="emit('navigate', item.id)"
         >
-          <svg v-if="item.id === 'rename'" viewBox="0 0 24 24" aria-hidden="true">
+          <svg v-if="item.id === 'files'" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h7l2 2h9v10H3z" />
+          </svg>
+          <svg v-else-if="item.id === 'rename'" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M7 3h7l4 4v14H7z" />
             <path d="M14 3v5h5M10 12h5M10 16h5" />
+          </svg>
+          <svg v-else-if="item.id === 'transfer'" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8h13m-3-3 3 3-3 3M20 16H7m3 3-3-3 3-3" />
+          </svg>
+          <svg v-else-if="item.id === 'shares'" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.07 0l2-2a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+            <path d="M14 11a5 5 0 0 0-7.07 0l-2 2a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+          </svg>
+          <svg v-else-if="item.id === 'recycle'" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13" />
+            <path d="M10 11v5M14 11v5" />
           </svg>
           <svg v-else viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13M10 11v5M14 11v5" />

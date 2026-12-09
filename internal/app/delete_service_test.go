@@ -34,11 +34,28 @@ func (c *deleteClient) ListRecursiveEntries(string) ([]baidu.Entry, error) {
 		{Name: "nested.tmp", Path: "/资料/sub.tmp/nested.tmp"},
 	}, nil
 }
-func (c *deleteClient) Rename(string, string) error { return nil }
+func (c *deleteClient) SearchEntries(string, string, bool) ([]baidu.Entry, error) {
+	return nil, nil
+}
+func (c *deleteClient) EnsureDirectory(string) (bool, error) { return false, nil }
+func (c *deleteClient) Rename(string, string) error          { return nil }
 func (c *deleteClient) Remove(path string) error {
 	c.removed = append(c.removed, path)
 	return nil
 }
+func (c *deleteClient) Move(string, string) error { return nil }
+func (c *deleteClient) Share([]string, int) (baidu.ShareInfo, error) {
+	return baidu.ShareInfo{}, nil
+}
+func (c *deleteClient) ListShares(int) ([]baidu.ShareRecord, error) { return nil, nil }
+func (c *deleteClient) CancelShares([]int64) (int, error)           { return 0, nil }
+func (c *deleteClient) TransferShare(string, string, string, bool) (baidu.TransferInfo, error) {
+	return baidu.TransferInfo{}, nil
+}
+func (c *deleteClient) RecycleList(int) ([]baidu.RecycleEntry, error) { return nil, nil }
+func (c *deleteClient) RecycleRestore([]int64) (int, error)           { return 0, nil }
+func (c *deleteClient) RecycleDelete([]int64) (int, error)            { return 0, nil }
+func (c *deleteClient) RecycleClear() (int, error)                    { return 0, nil }
 
 func newDeleteTestService(t *testing.T) (*DeleteService, *deleteClient) {
 	t.Helper()

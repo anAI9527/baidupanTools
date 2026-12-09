@@ -29,6 +29,10 @@ func (c *renameClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error
 }
 
 func (c *renameClient) ListRecursiveEntries(string) ([]baidu.Entry, error) { return nil, nil }
+func (c *renameClient) SearchEntries(string, string, bool) ([]baidu.Entry, error) {
+	return nil, nil
+}
+func (c *renameClient) EnsureDirectory(string) (bool, error) { return false, nil }
 
 func (c *renameClient) ListEntries(string) ([]baidu.Entry, error) {
 	return []baidu.Entry{
@@ -43,7 +47,20 @@ func (c *renameClient) Rename(from, to string) error {
 	return nil
 }
 
-func (c *renameClient) Remove(string) error { return nil }
+func (c *renameClient) Remove(string) error       { return nil }
+func (c *renameClient) Move(string, string) error { return nil }
+func (c *renameClient) Share([]string, int) (baidu.ShareInfo, error) {
+	return baidu.ShareInfo{}, nil
+}
+func (c *renameClient) ListShares(int) ([]baidu.ShareRecord, error) { return nil, nil }
+func (c *renameClient) CancelShares([]int64) (int, error)           { return 0, nil }
+func (c *renameClient) TransferShare(string, string, string, bool) (baidu.TransferInfo, error) {
+	return baidu.TransferInfo{}, nil
+}
+func (c *renameClient) RecycleList(int) ([]baidu.RecycleEntry, error) { return nil, nil }
+func (c *renameClient) RecycleRestore([]int64) (int, error)           { return 0, nil }
+func (c *renameClient) RecycleDelete([]int64) (int, error)            { return 0, nil }
+func (c *renameClient) RecycleClear() (int, error)                    { return 0, nil }
 
 func TestRenameServiceListPreviewAndExecute(t *testing.T) {
 	client := &renameClient{}

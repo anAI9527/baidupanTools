@@ -16,9 +16,22 @@ func (fakeClient) ListEntries(string) ([]baidu.Entry, error) { return nil, nil }
 func (fakeClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
 	return baidu.EntryPage{}, nil
 }
-func (fakeClient) ListRecursiveEntries(string) ([]baidu.Entry, error) { return nil, nil }
-func (fakeClient) Rename(string, string) error                        { return nil }
-func (fakeClient) Remove(string) error                                { return nil }
+func (fakeClient) ListRecursiveEntries(string) ([]baidu.Entry, error)        { return nil, nil }
+func (fakeClient) SearchEntries(string, string, bool) ([]baidu.Entry, error) { return nil, nil }
+func (fakeClient) EnsureDirectory(string) (bool, error)                      { return false, nil }
+func (fakeClient) Rename(string, string) error                               { return nil }
+func (fakeClient) Remove(string) error                                       { return nil }
+func (fakeClient) Move(string, string) error                                 { return nil }
+func (fakeClient) Share([]string, int) (baidu.ShareInfo, error)              { return baidu.ShareInfo{}, nil }
+func (fakeClient) ListShares(int) ([]baidu.ShareRecord, error)               { return nil, nil }
+func (fakeClient) CancelShares([]int64) (int, error)                         { return 0, nil }
+func (fakeClient) TransferShare(string, string, string, bool) (baidu.TransferInfo, error) {
+	return baidu.TransferInfo{}, nil
+}
+func (fakeClient) RecycleList(int) ([]baidu.RecycleEntry, error) { return nil, nil }
+func (fakeClient) RecycleRestore([]int64) (int, error)           { return 0, nil }
+func (fakeClient) RecycleDelete([]int64) (int, error)            { return 0, nil }
+func (fakeClient) RecycleClear() (int, error)                    { return 0, nil }
 
 func TestMemoryStore(t *testing.T) {
 	store := &MemoryStore{}

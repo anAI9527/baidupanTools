@@ -22,7 +22,11 @@ func main() {
 		Services: []application.Service{
 			application.NewService(app.NewAccountService(sessions)),
 			application.NewService(app.NewDeleteService(sessions)),
+			application.NewService(app.NewFileService(sessions)),
+			application.NewService(app.NewRecycleService(sessions)),
 			application.NewService(app.NewRenameService(sessions)),
+			application.NewService(app.NewShareService(sessions)),
+			application.NewService(app.NewTransferService(sessions)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

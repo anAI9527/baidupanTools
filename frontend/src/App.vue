@@ -6,8 +6,12 @@ import AddUserDialog from "./components/AddUserDialog.vue";
 import AppSidebar from "./components/AppSidebar.vue";
 import DeleteAccountDialog from "./components/DeleteAccountDialog.vue";
 import DeleteWorkspace from "./components/DeleteWorkspace.vue";
+import FileManagementWorkspace from "./components/FileManagementWorkspace.vue";
 import LoginView from "./components/LoginView.vue";
+import RecycleWorkspace from "./components/RecycleWorkspace.vue";
 import RenameWorkspace from "./components/RenameWorkspace.vue";
+import ShareManagementWorkspace from "./components/ShareManagementWorkspace.vue";
+import TransferWorkspace from "./components/TransferWorkspace.vue";
 
 const loggedIn = ref(false);
 const initializing = ref(true);
@@ -17,7 +21,7 @@ const used = ref(0);
 const accounts = ref<AccountInfo[]>([]);
 const activeUid = ref(0);
 const workspaceKey = ref(0);
-const activeView = ref("rename");
+const activeView = ref("files");
 const message = ref("");
 const messageKind = ref<"info" | "error">("info");
 const workspaceMessage = ref("");
@@ -210,8 +214,12 @@ onMounted(async () => {
     />
     <main id="main-content" class="main-workspace">
       <p v-if="workspaceMessage" class="notice" :class="workspaceMessageKind" role="status">{{ workspaceMessage }}</p>
-      <RenameWorkspace v-if="activeView === 'rename'" :key="`rename-${activeUid}-${workspaceKey}`" />
-      <DeleteWorkspace v-else :key="`delete-${activeUid}-${workspaceKey}`" />
+      <FileManagementWorkspace v-if="activeView === 'files'" :key="`files-${activeUid}-${workspaceKey}`" />
+      <RenameWorkspace v-else-if="activeView === 'rename'" :key="`rename-${activeUid}-${workspaceKey}`" />
+      <DeleteWorkspace v-else-if="activeView === 'delete'" :key="`delete-${activeUid}-${workspaceKey}`" />
+      <TransferWorkspace v-else-if="activeView === 'transfer'" :key="`transfer-${activeUid}-${workspaceKey}`" />
+      <ShareManagementWorkspace v-else-if="activeView === 'shares'" :key="`shares-${activeUid}-${workspaceKey}`" />
+      <RecycleWorkspace v-else :key="`recycle-${activeUid}-${workspaceKey}`" />
     </main>
   </div>
 

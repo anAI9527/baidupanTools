@@ -19,9 +19,22 @@ func (quotaClient) ListEntries(string) ([]baidu.Entry, error) { return nil, nil 
 func (quotaClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
 	return baidu.EntryPage{}, nil
 }
-func (quotaClient) ListRecursiveEntries(string) ([]baidu.Entry, error) { return nil, nil }
-func (quotaClient) Rename(string, string) error                        { return nil }
-func (quotaClient) Remove(string) error                                { return nil }
+func (quotaClient) ListRecursiveEntries(string) ([]baidu.Entry, error)        { return nil, nil }
+func (quotaClient) SearchEntries(string, string, bool) ([]baidu.Entry, error) { return nil, nil }
+func (quotaClient) EnsureDirectory(string) (bool, error)                      { return false, nil }
+func (quotaClient) Rename(string, string) error                               { return nil }
+func (quotaClient) Remove(string) error                                       { return nil }
+func (quotaClient) Move(string, string) error                                 { return nil }
+func (quotaClient) Share([]string, int) (baidu.ShareInfo, error)              { return baidu.ShareInfo{}, nil }
+func (quotaClient) ListShares(int) ([]baidu.ShareRecord, error)               { return nil, nil }
+func (quotaClient) CancelShares([]int64) (int, error)                         { return 0, nil }
+func (quotaClient) TransferShare(string, string, string, bool) (baidu.TransferInfo, error) {
+	return baidu.TransferInfo{}, nil
+}
+func (quotaClient) RecycleList(int) ([]baidu.RecycleEntry, error) { return nil, nil }
+func (quotaClient) RecycleRestore([]int64) (int, error)           { return 0, nil }
+func (quotaClient) RecycleDelete([]int64) (int, error)            { return 0, nil }
+func (quotaClient) RecycleClear() (int, error)                    { return 0, nil }
 
 func TestAccountServiceLoginRestoreLogout(t *testing.T) {
 	store := &session.MemoryStore{}
@@ -73,9 +86,22 @@ func (profileClient) ListEntries(string) ([]baidu.Entry, error) { return nil, ni
 func (profileClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
 	return baidu.EntryPage{}, nil
 }
-func (profileClient) ListRecursiveEntries(string) ([]baidu.Entry, error) { return nil, nil }
-func (profileClient) Rename(string, string) error                        { return nil }
-func (profileClient) Remove(string) error                                { return nil }
+func (profileClient) ListRecursiveEntries(string) ([]baidu.Entry, error)        { return nil, nil }
+func (profileClient) SearchEntries(string, string, bool) ([]baidu.Entry, error) { return nil, nil }
+func (profileClient) EnsureDirectory(string) (bool, error)                      { return false, nil }
+func (profileClient) Rename(string, string) error                               { return nil }
+func (profileClient) Remove(string) error                                       { return nil }
+func (profileClient) Move(string, string) error                                 { return nil }
+func (profileClient) Share([]string, int) (baidu.ShareInfo, error)              { return baidu.ShareInfo{}, nil }
+func (profileClient) ListShares(int) ([]baidu.ShareRecord, error)               { return nil, nil }
+func (profileClient) CancelShares([]int64) (int, error)                         { return 0, nil }
+func (profileClient) TransferShare(string, string, string, bool) (baidu.TransferInfo, error) {
+	return baidu.TransferInfo{}, nil
+}
+func (profileClient) RecycleList(int) ([]baidu.RecycleEntry, error) { return nil, nil }
+func (profileClient) RecycleRestore([]int64) (int, error)           { return 0, nil }
+func (profileClient) RecycleDelete([]int64) (int, error)            { return 0, nil }
+func (profileClient) RecycleClear() (int, error)                    { return 0, nil }
 
 func TestAccountServiceSyncsAndSwitchesUsers(t *testing.T) {
 	repo := session.NewBaiduPCSConfigStore(filepath.Join(t.TempDir(), "pcs_config.json"))

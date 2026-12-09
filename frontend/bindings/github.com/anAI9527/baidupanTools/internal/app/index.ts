@@ -3,11 +3,19 @@
 
 import * as AccountService from "./accountservice.js";
 import * as DeleteService from "./deleteservice.js";
+import * as FileService from "./fileservice.js";
+import * as RecycleService from "./recycleservice.js";
 import * as RenameService from "./renameservice.js";
+import * as ShareService from "./shareservice.js";
+import * as TransferService from "./transferservice.js";
 export {
     AccountService,
     DeleteService,
-    RenameService
+    FileService,
+    RecycleService,
+    RenameService,
+    ShareService,
+    TransferService
 };
 
 export type {
@@ -17,5 +25,13 @@ export type {
     DeletePreview,
     DeleteResult,
     EntryPage,
-    ExecutionResult
+    ExecutionResult,
+    FileOperationItem,
+    FileOperationResult,
+    RecycleItem,
+    RecyclePage,
+    ShareItem,
+    SharePage,
+    ShareResult,
+    TransferResult
 } from "./models.js";

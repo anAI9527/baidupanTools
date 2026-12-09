@@ -55,3 +55,61 @@ export interface ExecutionResult {
     "failedCount": number;
     "skippedCount": number;
 }
+
+export interface FileOperationItem {
+    "name": string;
+    "path": string;
+    "status": string;
+    "reason": string;
+}
+
+export interface FileOperationResult {
+    "items": FileOperationItem[] | null;
+    "successCount": number;
+    "failedCount": number;
+    "targetCreated": boolean;
+}
+
+export interface RecycleItem {
+    "fsId": number;
+    "name": string;
+    "path": string;
+    "isDir": boolean;
+    "size": number;
+    "modifiedAt": number;
+    "leftTime": number;
+}
+
+export interface RecyclePage {
+    "entries": RecycleItem[] | null;
+    "page": number;
+}
+
+export interface ShareItem {
+    "shareId": number;
+    "link": string;
+    "shortlink": string;
+    "path": string;
+    "public": boolean;
+    "expired": boolean;
+    "expireTime": number;
+    "viewCount": number;
+}
+
+export interface SharePage {
+    "items": ShareItem[] | null;
+    "page": number;
+}
+
+export interface ShareResult {
+    "link": string;
+    "password": string;
+    "shareId": number;
+}
+
+export interface TransferResult {
+    "name": string;
+    "path": string;
+    "targetCreated": boolean;
+    "collectionCreated": boolean;
+}
