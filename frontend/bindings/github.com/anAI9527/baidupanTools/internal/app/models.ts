@@ -31,6 +31,7 @@ export interface CloudEntry {
 export interface DeletePreview {
     "directory": string;
     "recursive": boolean;
+    "includeDirectories": boolean;
     "rule": deleter$0.Rule;
     "items": deleter$0.Item[] | null;
     "matchCount": number;

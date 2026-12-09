@@ -9,17 +9,21 @@ const directory = ref("/");
 const mode = ref<Mode>(Mode.ModeSuffix);
 const pattern = ref(".tmp");
 const recursive = ref(false);
+const includeDirectories = ref(false);
 const preview = ref<DeletePreview | null>(null);
 const result = ref<DeleteResult | null>(null);
+const selectedPaths = ref<string[]>([]);
 const confirmed = ref(false);
 const busy = ref(false);
 const message = ref("");
 const messageKind = ref<"info" | "error">("info");
 
 const canPreview = computed(() => directory.value.trim() !== "" && pattern.value.trim() !== "" && !busy.value);
-const canDelete = computed(() => !busy.value && confirmed.value && (preview.value?.matchCount ?? 0) > 0);
+const canDelete = computed(() => !busy.value && confirmed.value && selectedPaths.value.length > 0);
 const resultItems = computed(() => result.value?.items ?? []);
 const previewItems = computed(() => preview.value?.items ?? []);
+const selectedItems = computed(() => previewItems.value.filter((item) => selectedPaths.value.includes(item.path)));
+const hasSelectedDirectories = computed(() => selectedItems.value.some((item) => item.isDir));
 
 function showError(error: unknown) {
   messageKind.value = "error";
@@ -31,7 +35,14 @@ async function buildPreview() {
   confirmed.value = false;
   result.value = null;
   try {
-    preview.value = await DeleteService.PreviewDelete(directory.value, mode.value, pattern.value, recursive.value);
+    preview.value = await DeleteService.PreviewDelete(
+      directory.value,
+      mode.value,
+      pattern.value,
+      recursive.value,
+      includeDirectories.value,
+    );
+    selectedPaths.value = [];
     messageKind.value = "info";
     message.value = `找到 ${preview.value.matchCount} 个待删除文件`;
   } catch (error) {
@@ -43,11 +54,19 @@ async function buildPreview() {
 }
 
 async function executeDelete() {
-  if (!confirmed.value) return;
+  if (!confirmed.value || selectedPaths.value.length === 0) return;
   busy.value = true;
   try {
-    result.value = await DeleteService.ExecuteDelete(directory.value, mode.value, pattern.value, recursive.value);
+    result.value = await DeleteService.ExecuteDelete(
+      directory.value,
+      mode.value,
+      pattern.value,
+      recursive.value,
+      includeDirectories.value,
+      selectedPaths.value,
+    );
     preview.value = null;
+    selectedPaths.value = [];
     confirmed.value = false;
     messageKind.value = result.value.failedCount > 0 ? "error" : "info";
     message.value = `删除完成：成功 ${result.value.successCount}，失败 ${result.value.failedCount}`;
@@ -56,6 +75,20 @@ async function executeDelete() {
   } finally {
     busy.value = false;
   }
+}
+
+function togglePath(path: string) {
+  selectedPaths.value = selectedPaths.value.includes(path)
+    ? selectedPaths.value.filter((item) => item !== path)
+    : [...selectedPaths.value, path];
+  confirmed.value = false;
+}
+
+function toggleAll() {
+  selectedPaths.value = selectedPaths.value.length === previewItems.value.length
+    ? []
+    : previewItems.value.map((item) => item.path);
+  confirmed.value = false;
 }
 </script>
 
@@ -98,7 +131,11 @@ async function executeDelete() {
           <input v-model="recursive" type="checkbox" :disabled="busy" />
           <span>递归处理子目录</span>
         </label>
-        <p class="helper">只匹配普通文件；删除后可在百度网盘回收站恢复。</p>
+        <label class="check-inline">
+          <input v-model="includeDirectories" type="checkbox" :disabled="busy" />
+          <span>包含目录</span>
+        </label>
+        <p class="helper">勾选目录后会递归删除目录及全部内容；删除项进入百度网盘回收站。</p>
       </div>
     </section>
 
@@ -110,12 +147,19 @@ async function executeDelete() {
         </div>
       </div>
       <p class="delete-warning">删除操作不可在此页面撤销，请确认匹配范围。</p>
-      <DeleteTable :items="previewItems" />
+      <DeleteTable
+        :items="previewItems"
+        selectable
+        :selected-paths="selectedPaths"
+        @toggle="togglePath"
+        @toggle-all="toggleAll"
+      />
       <div class="delete-confirm">
         <label class="check-inline">
-          <input v-model="confirmed" type="checkbox" :disabled="busy || preview.matchCount === 0" />
-          <span>确认删除以上 {{ preview.matchCount }} 个文件</span>
+          <input v-model="confirmed" type="checkbox" :disabled="busy || selectedPaths.length === 0" />
+          <span>确认删除已勾选的 {{ selectedPaths.length }} 个项目</span>
         </label>
+        <p v-if="hasSelectedDirectories" class="delete-warning">已选择目录，目录中的全部内容也会被删除。</p>
         <button class="button danger" type="button" :disabled="!canDelete" @click="executeDelete">
           {{ busy ? "正在删除…" : "执行删除" }}
         </button>

@@ -4,6 +4,7 @@
 export interface Item {
     "name": string;
     "path": string;
+    "isDir": boolean;
     "status": ItemStatus;
     "reason": string;
 }

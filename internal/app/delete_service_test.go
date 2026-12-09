@@ -26,11 +26,12 @@ func (c *deleteClient) ListEntries(string) ([]baidu.Entry, error) {
 func (c *deleteClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error) {
 	return baidu.EntryPage{}, nil
 }
-func (c *deleteClient) ListRecursiveFiles(string) ([]baidu.Entry, error) {
+func (c *deleteClient) ListRecursiveEntries(string) ([]baidu.Entry, error) {
 	return []baidu.Entry{
 		{Name: "root.tmp", Path: "/资料/root.tmp"},
-		{Name: "nested.log", Path: "/资料/sub/nested.log"},
-		{Name: "nested.tmp", Path: "/资料/sub/nested.tmp"},
+		{Name: "sub.tmp", Path: "/资料/sub.tmp", IsDir: true},
+		{Name: "nested.log", Path: "/资料/sub.tmp/nested.log"},
+		{Name: "nested.tmp", Path: "/资料/sub.tmp/nested.tmp"},
 	}, nil
 }
 func (c *deleteClient) Rename(string, string) error { return nil }
@@ -54,7 +55,7 @@ func newDeleteTestService(t *testing.T) (*DeleteService, *deleteClient) {
 
 func TestDeleteServicePreviewCurrentDirectory(t *testing.T) {
 	service, _ := newDeleteTestService(t)
-	preview, err := service.PreviewDelete("/资料", deleter.ModeSuffix, "tmp", false)
+	preview, err := service.PreviewDelete("/资料", deleter.ModeSuffix, "tmp", false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +66,7 @@ func TestDeleteServicePreviewCurrentDirectory(t *testing.T) {
 
 func TestDeleteServiceRecursivePreview(t *testing.T) {
 	service, _ := newDeleteTestService(t)
-	preview, err := service.PreviewDelete("/资料", deleter.ModeRegex, `\.(tmp|log)$`, true)
+	preview, err := service.PreviewDelete("/资料", deleter.ModeRegex, `\.(tmp|log)$`, true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,11 +77,36 @@ func TestDeleteServiceRecursivePreview(t *testing.T) {
 
 func TestDeleteServiceExecute(t *testing.T) {
 	service, client := newDeleteTestService(t)
-	result, err := service.ExecuteDelete("/资料", deleter.ModeSuffix, ".tmp", true)
+	result, err := service.ExecuteDelete("/资料", deleter.ModeSuffix, ".tmp", true, false, []string{
+		"/资料/root.tmp",
+		"/资料/sub.tmp/nested.tmp",
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if result.SuccessCount != 2 || len(client.removed) != 2 {
+		t.Fatalf("result = %#v, removed = %#v", result, client.removed)
+	}
+}
+
+func TestDeleteServiceIncludesDirectories(t *testing.T) {
+	service, _ := newDeleteTestService(t)
+	preview, err := service.PreviewDelete("/资料", deleter.ModeSuffix, ".tmp", true, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(preview.Items) != 2 || !preview.Items[1].IsDir || preview.Items[1].Path != "/资料/sub.tmp" {
+		t.Fatalf("items = %#v", preview.Items)
+	}
+}
+
+func TestDeleteServiceDeletesSelectedDirectory(t *testing.T) {
+	service, client := newDeleteTestService(t)
+	result, err := service.ExecuteDelete("/资料", deleter.ModeSuffix, ".tmp", true, true, []string{"/资料/sub.tmp"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.SuccessCount != 1 || len(client.removed) != 1 || client.removed[0] != "/资料/sub.tmp" {
 		t.Fatalf("result = %#v, removed = %#v", result, client.removed)
 	}
 }

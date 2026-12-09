@@ -13,10 +13,10 @@ import * as deleter$0 from "../deleter/models.js";
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
-export function ExecuteDelete(directory: string, mode: deleter$0.Mode, pattern: string, recursive: boolean): $CancellablePromise<$models.DeleteResult> {
-    return $Call.ByID(3757799310, directory, mode, pattern, recursive);
+export function ExecuteDelete(directory: string, mode: deleter$0.Mode, pattern: string, recursive: boolean, includeDirectories: boolean, selectedPaths: string[] | null): $CancellablePromise<$models.DeleteResult> {
+    return $Call.ByID(3757799310, directory, mode, pattern, recursive, includeDirectories, selectedPaths);
 }
 
-export function PreviewDelete(directory: string, mode: deleter$0.Mode, pattern: string, recursive: boolean): $CancellablePromise<$models.DeletePreview> {
-    return $Call.ByID(3774217249, directory, mode, pattern, recursive);
+export function PreviewDelete(directory: string, mode: deleter$0.Mode, pattern: string, recursive: boolean, includeDirectories: boolean): $CancellablePromise<$models.DeletePreview> {
+    return $Call.ByID(3774217249, directory, mode, pattern, recursive, includeDirectories);
 }

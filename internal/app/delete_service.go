@@ -9,11 +9,12 @@ import (
 )
 
 type DeletePreview struct {
-	Directory  string         `json:"directory"`
-	Recursive  bool           `json:"recursive"`
-	Rule       deleter.Rule   `json:"rule"`
-	Items      []deleter.Item `json:"items"`
-	MatchCount int            `json:"matchCount"`
+	Directory          string         `json:"directory"`
+	Recursive          bool           `json:"recursive"`
+	IncludeDirectories bool           `json:"includeDirectories"`
+	Rule               deleter.Rule   `json:"rule"`
+	Items              []deleter.Item `json:"items"`
+	MatchCount         int            `json:"matchCount"`
 }
 
 type DeleteResult struct {
@@ -30,8 +31,8 @@ func NewDeleteService(manager *session.Manager) *DeleteService {
 	return &DeleteService{sessions: manager}
 }
 
-func (s *DeleteService) PreviewDelete(directory string, mode deleter.Mode, pattern string, recursive bool) (DeletePreview, error) {
-	files, err := s.filesForDelete(directory, recursive)
+func (s *DeleteService) PreviewDelete(directory string, mode deleter.Mode, pattern string, recursive, includeDirectories bool) (DeletePreview, error) {
+	files, err := s.filesForDelete(directory, recursive, includeDirectories)
 	if err != nil {
 		return DeletePreview{}, err
 	}
@@ -40,29 +41,43 @@ func (s *DeleteService) PreviewDelete(directory string, mode deleter.Mode, patte
 	if err != nil {
 		return DeletePreview{}, err
 	}
+	if includeDirectories {
+		items = deleter.CollapseDirectories(items)
+	}
 	return DeletePreview{
-		Directory:  directory,
-		Recursive:  recursive,
-		Rule:       rule,
-		Items:      items,
-		MatchCount: len(items),
+		Directory:          directory,
+		Recursive:          recursive,
+		IncludeDirectories: includeDirectories,
+		Rule:               rule,
+		Items:              items,
+		MatchCount:         len(items),
 	}, nil
 }
 
-func (s *DeleteService) ExecuteDelete(directory string, mode deleter.Mode, pattern string, recursive bool) (DeleteResult, error) {
-	preview, err := s.PreviewDelete(directory, mode, pattern, recursive)
+func (s *DeleteService) ExecuteDelete(directory string, mode deleter.Mode, pattern string, recursive, includeDirectories bool, selectedPaths []string) (DeleteResult, error) {
+	preview, err := s.PreviewDelete(directory, mode, pattern, recursive, includeDirectories)
 	if err != nil {
 		return DeleteResult{}, err
 	}
-	if len(preview.Items) == 0 {
-		return DeleteResult{}, fmt.Errorf("没有匹配的文件")
+	selected := make(map[string]bool, len(selectedPaths))
+	for _, path := range selectedPaths {
+		selected[path] = true
+	}
+	items := make([]deleter.Item, 0, len(selectedPaths))
+	for _, item := range preview.Items {
+		if selected[item.Path] {
+			items = append(items, item)
+		}
+	}
+	if len(items) == 0 {
+		return DeleteResult{}, fmt.Errorf("没有勾选可删除的项目")
 	}
 
 	client, err := s.sessions.Current()
 	if err != nil {
 		return DeleteResult{}, err
 	}
-	result := DeleteResult{Items: preview.Items}
+	result := DeleteResult{Items: items}
 	for index := range result.Items {
 		item := &result.Items[index]
 		if err := client.Remove(item.Path); err != nil {
@@ -77,14 +92,14 @@ func (s *DeleteService) ExecuteDelete(directory string, mode deleter.Mode, patte
 	return result, nil
 }
 
-func (s *DeleteService) filesForDelete(directory string, recursive bool) ([]deleter.File, error) {
+func (s *DeleteService) filesForDelete(directory string, recursive, includeDirectories bool) ([]deleter.File, error) {
 	client, err := s.sessions.Current()
 	if err != nil {
 		return nil, err
 	}
 	var entries []baidu.Entry
 	if recursive {
-		entries, err = client.ListRecursiveFiles(directory)
+		entries, err = client.ListRecursiveEntries(directory)
 	} else {
 		entries, err = client.ListEntries(directory)
 	}
@@ -94,8 +109,8 @@ func (s *DeleteService) filesForDelete(directory string, recursive bool) ([]dele
 
 	files := make([]deleter.File, 0, len(entries))
 	for _, entry := range entries {
-		if !entry.IsDir {
-			files = append(files, deleter.File{Name: entry.Name, Path: entry.Path})
+		if includeDirectories || !entry.IsDir {
+			files = append(files, deleter.File{Name: entry.Name, Path: entry.Path, IsDir: entry.IsDir})
 		}
 	}
 	return files, nil

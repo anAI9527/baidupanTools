@@ -28,7 +28,7 @@ func (c *renameClient) ListEntriesPage(string, int, int) (baidu.EntryPage, error
 	}, nil
 }
 
-func (c *renameClient) ListRecursiveFiles(string) ([]baidu.Entry, error) { return nil, nil }
+func (c *renameClient) ListRecursiveEntries(string) ([]baidu.Entry, error) { return nil, nil }
 
 func (c *renameClient) ListEntries(string) ([]baidu.Entry, error) {
 	return []baidu.Entry{

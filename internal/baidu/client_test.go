@@ -109,13 +109,13 @@ func TestPCSClientListEntriesPage(t *testing.T) {
 	}
 }
 
-func TestPCSClientListRecursiveFiles(t *testing.T) {
+func TestPCSClientListRecursiveEntries(t *testing.T) {
 	client := newWithAPI(&fakePCS{})
-	entries, err := client.ListRecursiveFiles("/资料")
+	entries, err := client.ListRecursiveEntries("/资料")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 1 || entries[0].Name != "a.txt" || entries[0].IsDir {
+	if len(entries) != 2 || entries[0].Name != "a.txt" || entries[0].IsDir || !entries[1].IsDir {
 		t.Fatalf("entries = %#v", entries)
 	}
 }

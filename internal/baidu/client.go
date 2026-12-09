@@ -37,7 +37,7 @@ type Client interface {
 	Profile() (Profile, error)
 	ListEntries(directory string) ([]Entry, error)
 	ListEntriesPage(directory string, page, pageSize int) (EntryPage, error)
-	ListRecursiveFiles(directory string) ([]Entry, error)
+	ListRecursiveEntries(directory string) ([]Entry, error)
 	Rename(from, to string) error
 	Remove(path string) error
 }
@@ -116,7 +116,7 @@ func (c *pcsClient) Profile() (Profile, error) {
 	}, nil
 }
 
-func (c *pcsClient) ListRecursiveFiles(directory string) ([]Entry, error) {
+func (c *pcsClient) ListRecursiveEntries(directory string) ([]Entry, error) {
 	var callbackErr pcserror.Error
 	entries := make([]Entry, 0)
 	c.api.FilesDirectoriesRecurseList(
@@ -127,11 +127,12 @@ func (c *pcsClient) ListRecursiveFiles(directory string) ([]Entry, error) {
 				callbackErr = err
 				return false
 			}
-			if item != nil && !item.Isdir {
+			if item != nil {
 				entries = append(entries, Entry{
-					Name: item.Filename,
-					Path: item.Path,
-					FsID: item.FsID,
+					Name:  item.Filename,
+					Path:  item.Path,
+					IsDir: item.Isdir,
+					FsID:  item.FsID,
 				})
 			}
 			return true
