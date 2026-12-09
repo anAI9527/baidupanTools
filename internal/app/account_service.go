@@ -104,6 +104,31 @@ func (s *AccountService) SwitchAccount(uid uint64) (AccountStatus, error) {
 	return AccountStatus(status), nil
 }
 
+func (s *AccountService) DeleteAccount(uid uint64) (AccountStatus, error) {
+	nextUID, deletedActive, err := s.accounts.DeleteAccount(uid)
+	if err != nil {
+		return AccountStatus{}, err
+	}
+	if !deletedActive {
+		return AccountStatus{LoggedIn: true}, nil
+	}
+	if nextUID == 0 {
+		return AccountStatus{}, s.sessions.Logout()
+	}
+
+	cookie, err := s.accounts.CookieForUID(nextUID)
+	if err != nil {
+		_ = s.sessions.Logout()
+		return AccountStatus{}, err
+	}
+	status, err := s.sessions.Activate(cookie)
+	if err != nil {
+		_ = s.sessions.Logout()
+		return AccountStatus{}, err
+	}
+	return AccountStatus(status), nil
+}
+
 func appendWarning(current, warning string) string {
 	if current == "" {
 		return warning

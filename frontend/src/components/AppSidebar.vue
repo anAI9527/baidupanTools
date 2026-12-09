@@ -16,6 +16,7 @@ const emit = defineEmits<{
   logout: [];
   switch: [uid: number];
   add: [];
+  remove: [];
   navigate: [view: string];
 }>();
 
@@ -100,6 +101,7 @@ function switchAccount(event: Event) {
       </div>
       <div class="account-actions">
         <button class="add-user-button" type="button" :disabled="busy" @click="emit('add')">添加用户</button>
+        <button class="delete-account-button" type="button" :disabled="busy" @click="emit('remove')">删除账号</button>
         <button class="logout-button" type="button" :disabled="busy" @click="emit('logout')">退出登录</button>
       </div>
     </div>

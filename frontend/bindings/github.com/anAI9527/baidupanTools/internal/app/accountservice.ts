@@ -9,6 +9,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function DeleteAccount(uid: number): $CancellablePromise<$models.AccountStatus> {
+    return $Call.ByID(2448096004, uid);
+}
+
 export function ListAccounts(): $CancellablePromise<$models.AccountInfo[] | null> {
     return $Call.ByID(1448734838);
 }

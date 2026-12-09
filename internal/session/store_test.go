@@ -280,3 +280,70 @@ func TestBaiduPCSConfigStoreSetActive(t *testing.T) {
 		t.Fatalf("Load = %q, %v", cookie, err)
 	}
 }
+
+func TestBaiduPCSConfigStoreDeleteActiveAccount(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "pcs_config.json")
+	data := `{
+  "baidu_active_uid": 1,
+  "baidu_user_list": [
+    {"uid": 1, "name": "one", "cookies": "BDUSS=one"},
+    {"uid": 2, "name": "two", "cookies": "BDUSS=two"}
+  ]
+}`
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := NewBaiduPCSConfigStore(path)
+	nextUID, deletedActive, err := store.DeleteAccount(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !deletedActive || nextUID != 2 {
+		t.Fatalf("nextUID = %d, deletedActive = %v", nextUID, deletedActive)
+	}
+	accounts, err := store.ListAccounts()
+	if err != nil || len(accounts) != 1 || accounts[0].UID != 2 || !accounts[0].Active {
+		t.Fatalf("accounts = %#v, %v", accounts, err)
+	}
+}
+
+func TestBaiduPCSConfigStoreDeleteInactiveAccount(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "pcs_config.json")
+	data := `{
+  "baidu_active_uid": 1,
+  "baidu_user_list": [
+    {"uid": 1, "name": "one", "cookies": "BDUSS=one"},
+    {"uid": 2, "name": "two", "cookies": "BDUSS=two"}
+  ]
+}`
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := NewBaiduPCSConfigStore(path)
+	nextUID, deletedActive, err := store.DeleteAccount(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deletedActive || nextUID != 1 {
+		t.Fatalf("nextUID = %d, deletedActive = %v", nextUID, deletedActive)
+	}
+}
+
+func TestBaiduPCSConfigStoreDeleteLastAccount(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "pcs_config.json")
+	data := `{
+  "baidu_active_uid": 1,
+  "baidu_user_list": [{"uid": 1, "name": "one", "cookies": "BDUSS=one"}]
+}`
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := NewBaiduPCSConfigStore(path)
+	nextUID, deletedActive, err := store.DeleteAccount(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !deletedActive || nextUID != 0 {
+		t.Fatalf("nextUID = %d, deletedActive = %v", nextUID, deletedActive)
+	}
+}

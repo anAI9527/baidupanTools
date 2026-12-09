@@ -4,6 +4,7 @@ import * as AccountService from "../bindings/github.com/anAI9527/baidupanTools/i
 import type { AccountInfo } from "../bindings/github.com/anAI9527/baidupanTools/internal/app/models";
 import AddUserDialog from "./components/AddUserDialog.vue";
 import AppSidebar from "./components/AppSidebar.vue";
+import DeleteAccountDialog from "./components/DeleteAccountDialog.vue";
 import DeleteWorkspace from "./components/DeleteWorkspace.vue";
 import LoginView from "./components/LoginView.vue";
 import RenameWorkspace from "./components/RenameWorkspace.vue";
@@ -24,6 +25,9 @@ const workspaceMessageKind = ref<"info" | "error">("info");
 const addUserOpen = ref(false);
 const addUserMessage = ref("");
 const addUserMessageKind = ref<"info" | "error">("info");
+const deleteAccountOpen = ref(false);
+const deleteAccountMessage = ref("");
+const deleteAccountMessageKind = ref<"info" | "error">("info");
 
 function showError(error: unknown) {
   messageKind.value = "error";
@@ -48,6 +52,11 @@ function applyStatus(status: Awaited<ReturnType<typeof AccountService.RestoreSes
 function openAddUser() {
   addUserMessage.value = "";
   addUserOpen.value = true;
+}
+
+function openDeleteAccount() {
+  deleteAccountMessage.value = "";
+  deleteAccountOpen.value = true;
 }
 
 async function login(cookie: string) {
@@ -105,6 +114,37 @@ async function switchAccount(uid: number) {
   }
 }
 
+async function deleteAccount(uid: number) {
+  busy.value = true;
+  deleteAccountMessage.value = "";
+  try {
+    const status = await AccountService.DeleteAccount(uid);
+    await refreshAccounts();
+    workspaceKey.value++;
+    deleteAccountOpen.value = false;
+    if (!status.loggedIn) {
+      loggedIn.value = false;
+      quota.value = 0;
+      used.value = 0;
+      accounts.value = [];
+      activeUid.value = 0;
+      workspaceMessage.value = "";
+      return;
+    }
+    if (status.quota > 0) {
+      quota.value = status.quota;
+      used.value = status.used;
+    }
+    workspaceMessage.value = status.persistenceWarning || "已删除账号";
+    workspaceMessageKind.value = status.persistenceWarning ? "error" : "info";
+  } catch (error) {
+    deleteAccountMessageKind.value = "error";
+    deleteAccountMessage.value = error instanceof Error ? error.message : String(error);
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function logout() {
   busy.value = true;
   try {
@@ -115,6 +155,7 @@ async function logout() {
     accounts.value = [];
     activeUid.value = 0;
     addUserOpen.value = false;
+    deleteAccountOpen.value = false;
     message.value = "";
     workspaceMessage.value = "";
   } catch (error) {
@@ -163,6 +204,7 @@ onMounted(async () => {
       :active-view="activeView"
       @switch="switchAccount"
       @add="openAddUser"
+      @remove="openDeleteAccount"
       @logout="logout"
       @navigate="activeView = $event"
     />
@@ -180,5 +222,15 @@ onMounted(async () => {
     :message-kind="addUserMessageKind"
     @add="addUser"
     @close="addUserOpen = false"
+  />
+
+  <DeleteAccountDialog
+    :open="deleteAccountOpen"
+    :accounts="accounts"
+    :busy="busy"
+    :message="deleteAccountMessage"
+    :message-kind="deleteAccountMessageKind"
+    @delete="deleteAccount"
+    @close="deleteAccountOpen = false"
   />
 </template>

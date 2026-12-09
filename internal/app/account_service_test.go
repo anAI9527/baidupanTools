@@ -106,3 +106,51 @@ func TestAccountServiceSyncsAndSwitchesUsers(t *testing.T) {
 		t.Fatalf("accounts after switch = %#v, %v", accounts, err)
 	}
 }
+
+func TestAccountServiceDeleteAccountSwitchesOrLogsOut(t *testing.T) {
+	repo := session.NewBaiduPCSConfigStore(filepath.Join(t.TempDir(), "pcs_config.json"))
+	if err := repo.Upsert(session.AccountCredential{
+		UID: 1, BDUSS: "first", Cookies: "BDUSS=first",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Upsert(session.AccountCredential{
+		UID: 2, BDUSS: "second", Cookies: "BDUSS=second",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	lastCookie := ""
+	manager := session.NewManager(
+		func(cookie string) baidu.Client {
+			lastCookie = cookie
+			return profileClient{cookie: cookie}
+		},
+		&session.MemoryStore{},
+	)
+	service := NewAccountServiceWithConfig(manager, repo)
+	if _, err := service.SwitchAccount(2); err != nil {
+		t.Fatal(err)
+	}
+
+	status, err := service.DeleteAccount(2)
+	if err != nil || !status.LoggedIn {
+		t.Fatalf("DeleteAccount(active) = %#v, %v", status, err)
+	}
+	if lastCookie != "BDUSS=first" {
+		t.Fatalf("active cookie = %q; want remaining account", lastCookie)
+	}
+	accounts, err := service.ListAccounts()
+	if err != nil || len(accounts) != 1 || !accounts[0].Active {
+		t.Fatalf("accounts = %#v, %v", accounts, err)
+	}
+
+	status, err = service.DeleteAccount(1)
+	if err != nil || status.LoggedIn {
+		t.Fatalf("DeleteAccount(last) = %#v, %v", status, err)
+	}
+	accounts, err = service.ListAccounts()
+	if err != nil || len(accounts) != 0 {
+		t.Fatalf("accounts after last delete = %#v, %v", accounts, err)
+	}
+}

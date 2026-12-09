@@ -285,6 +285,7 @@ button.nav-item { cursor: pointer; }
 .account-block small { display: block; margin-top: 0.16rem; color: var(--sidebar-muted); font-size: 0.7rem; }
 .account-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
 .add-user-button,
+.delete-account-button,
 .logout-button {
   width: 100%;
   min-height: 42px;
@@ -295,7 +296,10 @@ button.nav-item { cursor: pointer; }
   cursor: pointer;
 }
 .add-user-button { color: #9fc5ff; border-color: rgba(96, 165, 250, 0.28); background: rgba(37, 99, 235, 0.14); }
+.delete-account-button { color: #fecaca; border-color: rgba(248, 113, 113, 0.28); background: rgba(185, 28, 28, 0.13); }
+.logout-button { grid-column: 1 / -1; }
 .add-user-button:hover:not(:disabled),
+.delete-account-button:hover:not(:disabled),
 .logout-button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
 
 /* Workspace */

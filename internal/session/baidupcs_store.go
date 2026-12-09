@@ -143,6 +143,42 @@ func (s *BaiduPCSConfigStore) SetActive(uid uint64) error {
 	return ErrNotFound
 }
 
+func (s *BaiduPCSConfigStore) DeleteAccount(uid uint64) (nextUID uint64, deletedActive bool, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	config, err := readBaiduPCSConfig(s.path)
+	if err != nil {
+		return 0, false, err
+	}
+
+	activeUID := uintValue(config["baidu_active_uid"])
+	users := userMaps(config)
+	remaining := make([]map[string]any, 0, len(users))
+	found := false
+	for _, user := range users {
+		if uintValue(user["uid"]) == uid {
+			found = true
+			continue
+		}
+		remaining = append(remaining, user)
+	}
+	if !found {
+		return activeUID, false, ErrNotFound
+	}
+
+	deletedActive = activeUID == uid
+	nextUID = activeUID
+	if deletedActive {
+		nextUID = 0
+		if len(remaining) > 0 {
+			nextUID = uintValue(remaining[0]["uid"])
+		}
+	}
+	config["baidu_active_uid"] = nextUID
+	config["baidu_user_list"] = mapsToInterfaces(remaining)
+	return nextUID, deletedActive, writeBaiduPCSConfig(s.path, config)
+}
+
 func readBaiduPCSConfig(path string) (map[string]any, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
